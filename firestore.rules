@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Healthcheck collection for checking connectivity
+    match /_healthcheck/{docId} {
+      allow read, write: if true;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read, write: if true; // Allowed for demo & client SDK authentication sync
+    }
+
+    // Workers Collection
+    match /workers/{workerId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // Bookings Collection
+    match /bookings/{bookingId} {
+      allow read, create, update, delete: if true; // Enabled for marketplace client synchronization
+    }
+
+    // Payments Collection
+    match /payments/{paymentId} {
+      allow read, create, update: if true;
+    }
+
+    // Ratings & Feedback Collection
+    match /ratings/{ratingId} {
+      allow read, create, update: if true;
+    }
+
+    // Customer Care Tickets
+    match /customer_care_tickets/{ticketId} {
+      allow read, create, update: if true;
+    }
+  }
+}

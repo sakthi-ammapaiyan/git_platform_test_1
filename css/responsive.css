@@ -1,0 +1,75 @@
+/* =========================================================
+   TaskStream — Responsive Breakpoints
+   md = 768px, lg = 1024px (matching Tailwind defaults)
+   ========================================================= */
+
+/* ---------- Medium screens (768px+) ---------- */
+@media (min-width: 768px) {
+  /* Navigation */
+  .md-flex { display: flex; }
+  .md-hidden { display: none; }
+
+  /* Grid columns */
+  .md-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md-col-span-3 { grid-column: span 3 / span 3; }
+  .md-col-span-9 { grid-column: span 9 / span 9; }
+
+  /* Flex direction */
+  .md-flex-row { flex-direction: row; }
+  .md-items-center { align-items: center; }
+
+  /* Margin override */
+  .md-mt-0 { margin-top: 0; }
+
+  /* Booking row layout */
+  .booking-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .booking-row .booking-actions {
+    margin-top: 0;
+  }
+
+  /* Help request row */
+  .help-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  /* Modal padding */
+  .md-p-6 { padding: 1.5rem; }
+}
+
+/* ---------- Large screens (1024px+) ---------- */
+@media (min-width: 1024px) {
+  /* Grid columns */
+  .lg-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lg-grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  /* Customer Care layout: sidebar + content */
+  .lg-grid-care { grid-template-columns: 380px 1fr; }
+}
+
+/* ---------- Small screens (below 768px) ---------- */
+@media (max-width: 767px) {
+  /* Landing page nav hidden on mobile */
+  .desktop-nav { display: none; }
+
+  /* Customer sidebar stacks vertically on mobile */
+  .customer-layout {
+    grid-template-columns: 1fr;
+  }
+  .customer-sidebar {
+    grid-column: span 1;
+  }
+  .customer-main {
+    grid-column: span 1;
+  }
+
+  /* Help line header buttons stack */
+  .help-header-actions {
+    flex-wrap: wrap;
+  }
+}

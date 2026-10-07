@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — TaskStream</title>
+  <meta name="description" content="Find electricians, plumbers, painters, carpenters and more home services on TaskStream.">
+  <meta property="og:title" content="Dashboard — TaskStream">
+  <meta property="og:description" content="Book electricians, plumbers, painters and more home services.">
+  <link rel="icon" href="../images/favicon.png" type="image/png">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<div class="min-h-screen bg-surface font-sans text-slate-900">
+  <div style="max-width:680px; margin:0 auto; padding:1.5rem 1.25rem 3rem;">
+
+    <!-- Top Action Bar (Back + Sign Out) -->
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+      <a href="../index.html" style="display:inline-flex; align-items:center; gap:0.375rem; font-size:0.875rem; font-weight:600; color:var(--slate-600); background:#fff; border:1px solid var(--slate-200); padding:0.4rem 0.875rem; border-radius:0.75rem; text-decoration:none; transition:all 150ms; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Back
+      </a>
+      <button id="top-signout-btn" class="signout-action-btn" style="display:inline-flex; align-items:center; gap:0.375rem; font-size:0.875rem; font-weight:600; color:var(--red-600, #dc2626); background:#fff; border:1px solid var(--slate-200); padding:0.4rem 0.875rem; border-radius:0.75rem; cursor:pointer; transition:all 150ms; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+        Sign out
+      </button>
+    </div>
+
+    <!-- Profile + Navigation Card -->
+    <div class="profile-nav-card">
+      <div class="profile-nav-header">
+        <div id="avatar" class="profile-nav-avatar"></div>
+        <div>
+          <p id="user-name" class="profile-nav-name"></p>
+          <p class="profile-nav-sub">Premium Member</p>
+        </div>
+      </div>
+      <nav class="nav-pills">
+        <button class="nav-pill active" id="nav-find" onclick="switchTab('find')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          Find Help
+        </button>
+        <button class="nav-pill" id="nav-bookings" onclick="switchTab('bookings')">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          My Bookings
+          <span id="booking-badge" class="pill-badge" style="display:none;">0</span>
+        </button>
+        <button class="nav-pill signout" id="signout-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          Sign out
+        </button>
+      </nav>
+    </div>
+
+    <!-- ========== FIND HELP TAB ========== -->
+    <section id="tab-find">
+      <div style="margin-bottom:1.25rem;">
+        <h1 style="font-size:1.5rem; font-weight:800; color:var(--slate-900);">Find Help</h1>
+        <p style="color:var(--slate-500); font-size:0.875rem; margin-top:0.125rem;">What service do you need today?</p>
+      </div>
+
+      <button class="btn-new-request" onclick="openServiceSelector()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+        New Request
+      </button>
+
+      <div id="services-grid" class="space-y-3"></div>
+    </section>
+
+    <!-- ========== MY BOOKINGS TAB ========== -->
+    <section id="tab-bookings" style="display:none;">
+      <div style="margin-bottom:1.25rem;">
+        <h1 style="font-size:1.5rem; font-weight:800; color:var(--slate-900);">My Recent Bookings</h1>
+        <p style="color:var(--slate-500); font-size:0.875rem; margin-top:0.125rem;">Track all your service bookings.</p>
+      </div>
+      <div id="bookings-list" class="space-y-3">
+        <div class="empty-state" style="text-align:center; padding:3rem 1rem; color:var(--slate-400);">
+          <p style="font-weight:600; margin-bottom:0.25rem;">No bookings yet</p>
+          <p style="font-size:0.8125rem;">Your bookings will appear here after you book a service.</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ========== WORKER LIST MODAL ========== -->
+<div class="modal-overlay" id="workers-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(6px); z-index:50; align-items:center; justify-content:center; padding:1rem;">
+  <div class="modal-box" style="background:#fff; border-radius:1rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); width:100%; max-width:32rem; max-height:90vh; overflow-y:auto; padding:1.75rem; border:1px solid var(--slate-200); animation:modalIn 200ms ease-out;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem;">
+      <div>
+        <h2 id="modal-skill-title" style="font-size:1.25rem; font-weight:700;"></h2>
+        <p style="font-size:0.8125rem; color:var(--slate-500);">Available service providers</p>
+      </div>
+      <button onclick="closeWorkers()" style="background:none; border:none; color:var(--slate-400); font-size:1.5rem; cursor:pointer; padding:0.25rem; line-height:1;">×</button>
+    </div>
+    <div id="workers-list" class="space-y-3"></div>
+  </div>
+</div>
+
+<!-- ========== SELECT SKILL TOP UP / POPUP WINDOW MODAL ========== -->
+<div class="modal-overlay" id="skill-selector-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(6px); z-index:50; align-items:center; justify-content:center; padding:1rem;">
+  <div class="modal-box" style="background:#fff; border-radius:1.5rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); width:100%; max-width:28rem; max-height:90vh; overflow-y:auto; padding:1.5rem; border:1px solid var(--slate-200); animation:modalIn 200ms ease-out;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem;">
+      <div>
+        <h2 style="font-size:1.25rem; font-weight:800; color:var(--slate-900);">Select Required Skill</h2>
+        <p style="font-size:0.8125rem; color:var(--slate-500); margin-top:0.125rem;">Choose the service you want to book</p>
+      </div>
+      <button onclick="closeSkillSelector()" style="background:none; border:none; color:var(--slate-400); font-size:1.75rem; cursor:pointer; padding:0.25rem; line-height:1; font-weight:300;">×</button>
+    </div>
+
+    <!-- Skill options grid -->
+    <div id="skill-selector-grid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem; margin-bottom:1.5rem;">
+      <!-- Dynamic service cards -->
+    </div>
+
+    <button id="confirm-skill-btn" class="btn-brand" style="width:100%; padding:0.875rem 1.5rem; font-weight:700; font-size:1.0625rem; border-radius:1rem; box-shadow:0 10px 25px -5px color-mix(in oklch, var(--brand) 30%, transparent);" onclick="confirmSelectedSkill()">Confirm Skill</button>
+  </div>
+</div>
+
+<!-- ========== BOOKING CONFIRM MODAL ========== -->
+<div class="modal-overlay" id="booking-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(6px); z-index:50; align-items:center; justify-content:center; padding:1rem;">
+  <div class="modal-box" style="background:#fff; border-radius:1.5rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); width:100%; max-width:28rem; max-height:92vh; overflow-y:auto; padding:1.5rem; border:1px solid var(--slate-200); animation:modalIn 200ms ease-out;">
+    
+    <!-- Modal Header -->
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem;">
+      <div>
+        <h2 id="booking-modal-title" style="font-size:1.25rem; font-weight:800; color:var(--slate-900);">Select Date & Time</h2>
+        <div style="display:flex; align-items:center; gap:0.5rem; margin-top:0.25rem;">
+          <span style="font-size:0.75rem; font-weight:600; color:var(--slate-500);">Service:</span>
+          <select id="booking-service-select" class="form-input" style="padding:0.25rem 0.5rem; font-size:0.8125rem; font-weight:700; color:var(--brand); border-radius:0.5rem; background:color-mix(in oklch, var(--brand) 6%, #fff); cursor:pointer;" onchange="onServiceChange(this.value)">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+      </div>
+      <button onclick="closeBookingModal()" style="background:none; border:none; color:var(--slate-400); font-size:1.75rem; cursor:pointer; padding:0.25rem; line-height:1; font-weight:300;">×</button>
+    </div>
+
+    <!-- Calendar View -->
+    <div class="calendar-card" style="border-radius:1rem; padding:1rem; border:1px solid var(--slate-200); margin-bottom:1.25rem;">
+      <div class="calendar-header">
+        <button type="button" class="calendar-nav-btn" onclick="prevMonth()">&lt;</button>
+        <div id="calendar-month-year" class="calendar-title">September 2026</div>
+        <button type="button" class="calendar-nav-btn" onclick="nextMonth()">&gt;</button>
+      </div>
+      <div class="calendar-weekdays">
+        <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+      </div>
+      <div id="calendar-days-grid" class="calendar-days">
+        <!-- Rendered dynamically -->
+      </div>
+      <!-- Hidden synced date input for form compatibility -->
+      <input type="date" id="book-date" style="display:none;" required>
+    </div>
+
+    <!-- Time Selection -->
+    <div style="margin-bottom:1.25rem;">
+      <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate-700)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span style="font-weight:700; font-size:0.9375rem; color:var(--slate-800);">Time</span>
+      </div>
+      <div id="time-slots" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.625rem;">
+        <!-- Time slot buttons rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- Distance Selector: Availability within X km -->
+    <div class="distance-slider-container">
+      <div class="distance-slider-header">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        <span style="font-weight:700; font-size:0.9375rem; color:var(--slate-800);">Availability within <span id="distance-display-val">5</span> km</span>
+      </div>
+      <input type="range" id="distance-slider" class="distance-range-input" min="1" max="15" value="5" step="1" oninput="onDistanceSliderChange(this.value)">
+      <div class="distance-range-labels">
+        <span>1 km</span>
+        <span>15 km</span>
+      </div>
+    </div>
+
+    <!-- Worker Location Cards -->
+    <div style="margin-bottom:1.5rem;">
+      <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate-700)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span style="font-weight:700; font-size:0.9375rem; color:var(--slate-800);">Worker location</span>
+      </div>
+      <div id="matching-workers-list" style="display:flex; flex-direction:column; gap:0.75rem;">
+        <!-- Dynamic worker location cards -->
+      </div>
+    </div>
+
+    <!-- Optional Work Details & Location Address -->
+    <div style="margin-bottom:1.25rem;">
+      <label style="font-size:0.75rem; font-weight:600; color:var(--slate-500); margin-bottom:0.375rem; display:block;">Service Location & Google Maps Radius</label>
+      <div id="google-map-modal-container" style="height:180px; width:100%; margin-bottom:0.75rem;"></div>
+      <input type="text" id="book-address" class="form-input" placeholder="e.g. Andheri West, Mumbai" style="margin-top:0.25rem;">
+    </div>
+    <div style="margin-bottom:1.25rem;">
+      <label style="font-size:0.75rem; font-weight:600; color:var(--slate-500);">Note / Description (Optional)</label>
+      <textarea id="book-desc" class="form-input" rows="2" placeholder="Specific requirements or details..." style="resize:none; margin-top:0.25rem;"></textarea>
+    </div>
+
+    <!-- Error container & Confirm Booking button -->
+    <div id="booking-error" style="display:none; background:#fef2f2; color:var(--red-600); font-size:0.8125rem; font-weight:500; padding:0.75rem 1rem; border-radius:0.75rem; margin-bottom:1rem; border:1px solid #fecaca;"></div>
+    <button id="confirm-book-btn" class="btn-brand" style="width:100%; padding:0.875rem 1.5rem; font-weight:700; font-size:1.0625rem; border-radius:1rem; box-shadow:0 10px 25px -5px color-mix(in oklch, var(--brand) 30%, transparent);" onclick="confirmBooking()">Confirm Booking</button>
+
+  </div>
+</div>
+
+<!-- ========== RESCHEDULE MODAL ========== -->
+<div class="modal-overlay" id="reschedule-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(6px); z-index:50; align-items:center; justify-content:center; padding:1rem;">
+  <div class="modal-box" style="background:#fff; border-radius:1rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); width:100%; max-width:26rem; max-height:90vh; overflow-y:auto; padding:1.75rem; border:1px solid var(--slate-200); animation:modalIn 200ms ease-out;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem;">
+      <h2 style="font-size:1.125rem; font-weight:700;">Reschedule Booking</h2>
+      <button onclick="closeReschedule()" style="background:none; border:none; color:var(--slate-400); font-size:1.5rem; cursor:pointer; padding:0.25rem; line-height:1;">×</button>
+    </div>
+    <div id="reschedule-summary" style="margin-bottom:1.5rem;"></div>
+    <div style="margin-bottom:1.25rem;">
+      <label style="font-size:0.75rem; font-weight:600; color:var(--slate-500);">New Date</label>
+      <input type="date" id="reschedule-date" class="form-input" required>
+    </div>
+    <div style="margin-bottom:1.5rem;">
+      <label style="font-size:0.75rem; font-weight:600; color:var(--slate-500); margin-bottom:0.5rem; display:block;">New Time</label>
+      <div id="reschedule-time-slots" style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.5rem;"></div>
+    </div>
+    <div id="reschedule-error" style="display:none; background:#fef2f2; color:var(--red-600); font-size:0.8125rem; font-weight:500; padding:0.75rem 1rem; border-radius:0.75rem; margin-bottom:1rem; border:1px solid #fecaca;"></div>
+    <button id="reschedule-confirm-btn" class="btn-brand" onclick="confirmReschedule()">Reschedule</button>
+  </div>
+<!-- ========== PAYMENT TRANSACTION MODAL ========== -->
+<div class="modal-overlay" id="payment-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(6px); z-index:50; align-items:center; justify-content:center; padding:1rem;">
+  <div class="modal-box" style="background:#fff; border-radius:1rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); width:100%; max-width:24rem; padding:1.75rem; border:1px solid var(--slate-200); animation:modalIn 200ms ease-out;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem;">
+      <h2 style="font-size:1.125rem; font-weight:700; color:var(--slate-900);">Confirm Payment</h2>
+      <button onclick="closePaymentModal()" style="background:none; border:none; color:var(--slate-400); font-size:1.5rem; cursor:pointer; padding:0.25rem; line-height:1;">×</button>
+    </div>
+    <div id="payment-modal-body" style="margin-bottom:1.5rem;">
+      <!-- Content dynamically injected by JS -->
+    </div>
+    <div style="display:flex; gap:0.75rem;">
+      <button onclick="closePaymentModal()" class="btn-decline" style="flex:1;">Cancel</button>
+      <button id="confirm-pay-btn" class="pay-btn" style="flex:2; margin-top:0;">Confirm Payment</button>
+<!-- ========== RATING & FEEDBACK TOP/MODAL WINDOW ========== -->
+<div class="modal-overlay" id="rating-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(6px); z-index:60; align-items:center; justify-content:center; padding:1rem;">
+  <div class="modal-box" style="background:#fff; border-radius:1.25rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.3); width:100%; max-width:24rem; padding:1.75rem; border:1px solid var(--slate-200); animation:modalIn 200ms ease-out; text-align:center;">
+    
+    <div style="width:3.5rem; height:3.5rem; border-radius:50%; background:var(--emerald-50); border:1px solid var(--emerald-200); color:var(--emerald-600); display:flex; align-items:center; justify-content:center; margin:0 auto 1rem;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+    
+    <h2 style="font-size:1.25rem; font-weight:800; color:var(--slate-900);">Payment Successful</h2>
+    <p id="rating-modal-sub" style="font-size:0.875rem; color:var(--slate-500); margin-top:0.25rem;">Service Completed</p>
+
+    <div style="margin:1.25rem 0; padding:1rem; background:var(--slate-50); border-radius:0.875rem; text-align:left;">
+      <p style="font-weight:700; font-size:0.9375rem; color:var(--slate-900);">Rate your experience</p>
+      <p style="font-size:0.75rem; color:var(--slate-400); margin-bottom:0.75rem;">(Optional)</p>
+      
+      <div id="modal-star-picker" class="star-rating-picker" style="justify-content:center; margin-bottom:1rem;">
+        <button type="button" class="star-btn" data-val="1">☆</button>
+        <button type="button" class="star-btn" data-val="2">☆</button>
+        <button type="button" class="star-btn" data-val="3">☆</button>
+        <button type="button" class="star-btn" data-val="4">☆</button>
+        <button type="button" class="star-btn" data-val="5">☆</button>
+      </div>
+
+      <p style="font-weight:700; font-size:0.8125rem; color:var(--slate-700); margin-bottom:0.375rem;">Feedback (Optional)</p>
+      <textarea id="modal-feedback-text" class="feedback-textarea" placeholder="Write your feedback..." style="background:#fff;"></textarea>
+    </div>
+
+    <div style="display:flex; gap:0.75rem;">
+      <button type="button" id="modal-skip-btn" class="btn-decline" style="width:auto; padding:0.625rem 1.25rem; font-weight:600;">Skip</button>
+      <button type="button" id="modal-submit-btn" class="btn-brand" style="flex:1; padding:0.625rem 1.25rem;">Submit</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .empty-state svg {
+    width: 3rem; height: 3rem; margin: 0 auto 1rem; color: var(--slate-300);
+  }
+</style>
+
+<!-- Razorpay SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/firebase-backend.js"></script>
+<script src="../js/session.js"></script>
+<script src="../js/db-service.js"></script>
+<script src="../js/google-maps.js"></script>
+<script src="../js/customer.js"></script>
+
+</body>
+</html>
+

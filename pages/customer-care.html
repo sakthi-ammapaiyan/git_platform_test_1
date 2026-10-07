@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Help Line — TaskStream</title>
+  <meta name="description" content="TaskStream Help Line: raise a complaint by sector, see how many people were helped today and reach us on our toll-free number.">
+  <meta property="og:title" content="Help Line — TaskStream">
+  <meta property="og:description" content="Raise a complaint, track today's help count and call our support line.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/favicon.png" type="image/png">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="min-h-screen bg-surface font-sans text-slate-900">
+    <div class="max-w-6xl mx-auto px-6 py-10">
+
+      <!-- Top Back Navigation -->
+      <div style="margin-bottom:1.25rem;">
+        <a href="../index.html" style="display:inline-flex; align-items:center; gap:0.375rem; font-size:0.875rem; font-weight:600; color:var(--slate-600); background:#fff; border:1px solid var(--slate-200); padding:0.4rem 0.875rem; border-radius:0.75rem; text-decoration:none; transition:all 150ms; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Back
+        </a>
+      </div>
+
+      <!-- Header -->
+      <header style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:2rem;">
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+          <span style="width:2.75rem; height:2.75rem; border-radius:1rem; background:var(--brand); color:#fff; display:grid; place-items:center;">
+            <!-- Lucide: Headset -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 2LP4 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></svg>
+          </span>
+          <div>
+            <h1 style="font-size:1.5rem; font-weight:700;">Help Line</h1>
+            <p style="font-size:0.875rem; color:var(--slate-500);">Tell us your problem and our team will help you the same day.</p>
+          </div>
+        </div>
+        <div class="help-header-actions" style="display:flex; align-items:center; gap:1rem;">
+          <a id="email-link" href="" style="display:flex; align-items:center; gap:0.5rem; padding:0.5rem 1rem; border-radius:0.75rem; background:#fff; border:1px solid var(--slate-200); color:var(--slate-700); font-size:0.875rem; font-weight:700; transition:background 150ms;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span id="email-text"></span>
+          </a>
+          <a id="phone-link" href="" style="display:flex; align-items:center; gap:0.5rem; padding:0.5rem 1rem; border-radius:0.75rem; background:var(--brand); color:#fff; font-size:0.875rem; font-weight:700; transition:background 150ms;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span id="phone-text"></span>
+          </a>
+          <a href="../index.html" style="font-size:0.875rem; color:var(--slate-500); transition:color 150ms;">← Home</a>
+        </div>
+      </header>
+
+      <!-- Stats -->
+      <div id="stats-grid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:1rem; margin-bottom:2rem;"></div>
+
+      <!-- Main Layout: Form + Request List -->
+      <div id="care-layout" style="display:grid; gap:1.5rem; align-items:start;">
+
+        <!-- Complaint Form -->
+        <section style="background:#fff; border-radius:1rem; border:1px solid var(--slate-200); padding:1.5rem;">
+          <h2 style="font-size:1.125rem; font-weight:700; margin-bottom:0.25rem;">Raise a complaint</h2>
+          <p style="font-size:0.75rem; color:var(--slate-500); margin-bottom:1.25rem;">
+            We answer on the help line <span id="form-phone"></span> or by email at
+            <a id="form-email-link" href="" style="color:var(--brand);"></a>.
+          </p>
+
+          <div class="space-y-3">
+            <!-- Name -->
+            <label style="display:block;">
+              <span style="font-size:0.75rem; font-weight:600; color:var(--slate-600);">Name</span>
+              <div class="icon-input">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input id="help-name" type="text" placeholder="Your full name">
+              </div>
+            </label>
+
+            <!-- Email -->
+            <label style="display:block;">
+              <span style="font-size:0.75rem; font-weight:600; color:var(--slate-600);">Email</span>
+              <div class="icon-input">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                <input id="help-email" type="email" placeholder="you@example.com">
+              </div>
+            </label>
+
+            <!-- Phone -->
+            <label style="display:block;">
+              <span style="font-size:0.75rem; font-weight:600; color:var(--slate-600);">Phone (optional)</span>
+              <div class="icon-input">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <input id="help-phone" type="text" placeholder="Contact number">
+              </div>
+            </label>
+
+            <!-- Sector Dropdown -->
+            <div style="position:relative;">
+              <span style="font-size:0.75rem; font-weight:600; color:var(--slate-600);">Which sector?</span>
+              <button type="button" id="sector-btn" class="custom-dropdown-btn">
+                <span id="sector-label"></span>
+                <span style="color:var(--slate-400);">▾</span>
+              </button>
+              <ul id="sector-list" class="custom-dropdown-list" style="display:none;"></ul>
+            </div>
+
+            <!-- Problem -->
+            <label style="display:block;">
+              <span style="font-size:0.75rem; font-weight:600; color:var(--slate-600);">Problem</span>
+              <textarea id="help-problem" rows="3" placeholder="Describe what went wrong" class="form-textarea"></textarea>
+            </label>
+
+            <!-- Submit -->
+            <button id="submit-btn" class="btn-brand" disabled>Send to help line</button>
+            <p id="success-msg" style="display:none; font-size:0.75rem; font-weight:600; color:var(--emerald-600); text-align:center;">
+              Sent. Our team will contact you shortly.
+            </p>
+            <p id="error-msg" style="display:none; font-size:0.75rem; font-weight:600; color:var(--red-600); text-align:center;">
+              Could not send. Please try again.
+            </p>
+          </div>
+        </section>
+
+        <!-- Help Requests List -->
+        <section style="background:#fff; border-radius:1rem; border:1px solid var(--slate-200); padding:1.5rem;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1.25rem;">
+            <h2 style="font-size:1.125rem; font-weight:700;">Help requests</h2>
+            <div id="filter-tabs" style="display:flex; gap:0.5rem;"></div>
+          </div>
+          <div id="loading-text" style="display:none; font-size:0.875rem; color:var(--slate-400); padding:1.5rem; text-align:center;">Loading…</div>
+          <div id="requests-container" class="space-y-3"></div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="../js/firebase-config.js"></script>
+  <script src="../js/firebase-backend.js"></script>
+  <script src="../js/session.js"></script>
+  <script src="../js/help.js"></script>
+  <script src="../js/customer-care.js"></script>
+</body>
+</html>
