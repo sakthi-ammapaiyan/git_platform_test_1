@@ -237,32 +237,203 @@ window.quickLogin = async function(targetRole) {
   await performLogin(targetRole, demo.mobile, demo.pw);
 };
 
+// ---- Login Method Management (Password vs OTP) ----
+var currentLoginMethod = 'password';
+var loginOtpTimer = null;
+var currentLoginSimulatedOtp = '123456';
+
+window.switchLoginMethod = function(method) {
+  currentLoginMethod = method;
+  var pwTab = document.getElementById('method-tab-pw');
+  var otpTab = document.getElementById('method-tab-otp');
+  var pwContainer = document.getElementById('password-field-container');
+  var otpContainer = document.getElementById('otp-field-container');
+  var submitBtn = document.getElementById('submit-btn');
+
+  clearError();
+
+  if (method === 'password') {
+    if (pwTab) {
+      pwTab.style.borderBottomColor = 'var(--brand, #2563eb)';
+      pwTab.style.color = 'var(--brand, #2563eb)';
+    }
+    if (otpTab) {
+      otpTab.style.borderBottomColor = 'transparent';
+      otpTab.style.color = 'var(--slate-500)';
+    }
+    if (pwContainer) pwContainer.style.display = 'block';
+    if (otpContainer) otpContainer.style.display = 'none';
+    if (submitBtn) submitBtn.textContent = roleConfigs[role].btnText;
+  } else {
+    if (otpTab) {
+      otpTab.style.borderBottomColor = 'var(--brand, #2563eb)';
+      otpTab.style.color = 'var(--brand, #2563eb)';
+    }
+    if (pwTab) {
+      pwTab.style.borderBottomColor = 'transparent';
+      pwTab.style.color = 'var(--slate-500)';
+    }
+    if (pwContainer) pwContainer.style.display = 'none';
+    if (otpContainer) otpContainer.style.display = 'block';
+    if (submitBtn) submitBtn.textContent = 'Verify OTP & Log In →';
+  }
+};
+
+window.sendLoginOtp = async function() {
+  clearError();
+  hideError('mobile-error');
+
+  var mobileVal = mobileInput ? mobileInput.value.trim() : '';
+  if (!mobileVal || mobileVal.length !== 10) {
+    showFieldError('mobile-error', 'Please enter your 10-digit registered mobile number first.');
+    return;
+  }
+
+  // Strict check: User must be registered!
+  var isRegistered = (typeof isMobileRegistered === 'function') ? isMobileRegistered(mobileVal) : true;
+  if (!isRegistered) {
+    showError('❌ Account with mobile +91 ' + mobileVal + ' is NOT registered. First register, then only login!', true);
+    return;
+  }
+
+  var sendBtn = document.getElementById('login-send-otp-btn');
+  if (sendBtn) {
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Verifying & Sending OTP...';
+  }
+
+  try {
+    var res = await sendOtp(mobileVal, 'login');
+    currentLoginSimulatedOtp = res.otp || '123456';
+
+    var simEl = document.getElementById('login-simulated-otp-code');
+    if (simEl) simEl.textContent = currentLoginSimulatedOtp;
+
+    var sendBox = document.getElementById('login-otp-send-box');
+    var verifyBox = document.getElementById('login-otp-verify-box');
+    if (sendBox) sendBox.style.display = 'none';
+    if (verifyBox) verifyBox.style.display = 'block';
+
+    var otpInput = document.getElementById('login-otp-input');
+    if (otpInput) {
+      otpInput.value = '';
+      setTimeout(function() { otpInput.focus(); }, 100);
+    }
+
+    startLoginOtpCountdown(30);
+
+  } catch (err) {
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.textContent = '📲 Send Login OTP →';
+    }
+    showError(err.message || 'Failed to send login OTP.');
+  }
+};
+
+window.autofillLoginOtp = function() {
+  var input = document.getElementById('login-otp-input');
+  if (input) {
+    input.value = currentLoginSimulatedOtp;
+    input.focus();
+  }
+};
+
+window.resetLoginOtp = function() {
+  var sendBox = document.getElementById('login-otp-send-box');
+  var verifyBox = document.getElementById('login-otp-verify-box');
+  if (sendBox) sendBox.style.display = 'block';
+  if (verifyBox) verifyBox.style.display = 'none';
+  var sendBtn = document.getElementById('login-send-otp-btn');
+  if (sendBtn) {
+    sendBtn.disabled = false;
+    sendBtn.textContent = '📲 Send Login OTP →';
+  }
+  if (loginOtpTimer) clearInterval(loginOtpTimer);
+};
+
+function startLoginOtpCountdown(seconds) {
+  if (loginOtpTimer) clearInterval(loginOtpTimer);
+  var resendBtn = document.getElementById('login-resend-otp-btn');
+  if (!resendBtn) return;
+
+  var count = seconds;
+  resendBtn.disabled = true;
+  resendBtn.style.color = 'var(--slate-400)';
+  resendBtn.style.cursor = 'not-allowed';
+  resendBtn.textContent = 'Resend in ' + count + 's';
+
+  loginOtpTimer = setInterval(function () {
+    count--;
+    if (count > 0) {
+      resendBtn.textContent = 'Resend in ' + count + 's';
+    } else {
+      clearInterval(loginOtpTimer);
+      resendBtn.disabled = false;
+      resendBtn.style.color = 'var(--brand, #2563eb)';
+      resendBtn.style.cursor = 'pointer';
+      resendBtn.textContent = '🔄 Resend OTP';
+    }
+  }, 1000);
+}
+
 // ---- Form Submission Event ----
 document.getElementById('login-form').addEventListener('submit', async function (e) {
   e.preventDefault();
   if (isSubmitting) return;
 
   var mobileVal = mobileInput ? mobileInput.value.trim() : '';
-  var passwordVal = pwInput ? pwInput.value.trim() : '';
 
   clearError();
   hideError('mobile-error');
   hideError('pw-error');
 
-  // Enforce required fields
-  var hasError = false;
-
   if (!mobileVal || mobileVal.length !== 10) {
     showFieldError('mobile-error', 'Please enter your 10-digit registered mobile number.');
-    hasError = true;
+    return;
   }
 
+  var submitBtn = document.getElementById('submit-btn');
+
+  if (currentLoginMethod === 'otp') {
+    var otpInput = document.getElementById('login-otp-input');
+    var otpVal = otpInput ? otpInput.value.trim() : '';
+
+    if (!otpVal || otpVal.length !== 6) {
+      showError('Please enter the 6-digit OTP code sent to your phone.');
+      return;
+    }
+
+    isSubmitting = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Verifying OTP & Logging in...';
+    }
+
+    try {
+      var session = await loginUserWithOtp(role, mobileVal, otpVal);
+      var targetRole = session.role || role;
+      if (targetRole === 'customer') window.location.href = 'customer.html';
+      else if (targetRole === 'worker') window.location.href = 'worker.html';
+      else if (targetRole === 'admin') window.location.href = 'admin.html';
+      else window.location.href = 'customer.html';
+    } catch (err) {
+      isSubmitting = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Verify OTP & Log In →';
+      }
+      showError(err.message || 'OTP verification failed.');
+    }
+    return;
+  }
+
+  // Password Method
+  var passwordVal = pwInput ? pwInput.value.trim() : '';
   if (!passwordVal || passwordVal.length < 6) {
     showFieldError('pw-error', 'Please enter your password (minimum 6 characters).');
-    hasError = true;
+    return;
   }
-
-  if (hasError) return;
 
   isSubmitting = true;
   await performLogin(role, mobileVal, passwordVal);

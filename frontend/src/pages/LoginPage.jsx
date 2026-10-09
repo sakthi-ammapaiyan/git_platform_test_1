@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Wrench, Phone, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
+import { Wrench, Phone, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowRight, ShieldCheck, MessageSquare, RefreshCw, KeyRound } from 'lucide-react';
 
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
@@ -12,6 +12,7 @@ export default function LoginPage() {
 
   const [role, setRole] = useState(initialRole);
   const [mobile, setMobile] = useState(initialMobile);
+  const [loginMode, setLoginMode] = useState('password'); // 'password' | 'otp'
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
@@ -19,7 +20,15 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [isAllowed, setIsAllowed] = useState(false);
 
-  const { login } = useAuth();
+  // OTP Login states
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [simulatedOtp, setSimulatedOtp] = useState('');
+  const [otpTimer, setOtpTimer] = useState(30);
+  const [canResend, setCanResend] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+
+  const { login, sendOtp, loginWithOtp } = useAuth();
   const navigate = useNavigate();
 
   // Strict Gate: "First register, then only login. If not registered, do not open the login page"
@@ -36,10 +45,81 @@ export default function LoginPage() {
     }
   }, [searchParams, initialRole, navigate]);
 
-  const isFormValid = mobile.trim().length === 10 && password.trim().length >= 6;
+  // Resend Countdown
+  useEffect(() => {
+    let interval = null;
+    if (otpSent && otpTimer > 0) {
+      interval = setInterval(() => {
+        setOtpTimer((prev) => prev - 1);
+      }, 1000);
+    } else if (otpTimer === 0) {
+      setCanResend(true);
+    }
+    return () => clearInterval(interval);
+  }, [otpSent, otpTimer]);
 
+  const isPasswordFormValid = mobile.trim().length === 10 && password.trim().length >= 6;
+  const isOtpFormValid = mobile.trim().length === 10 && otpCode.trim().length === 6;
+
+  // Handle Send OTP for Login
+  const handleSendLoginOtp = async () => {
+    setError('');
+    setIsNotRegisteredError(false);
+
+    if (!mobile || mobile.length !== 10) {
+      setError('Please enter your 10-digit registered mobile number.');
+      return;
+    }
+
+    setSendingOtp(true);
+    const res = await sendOtp(mobile, 'login');
+    setSendingOtp(false);
+
+    if (res.success) {
+      setSimulatedOtp(res.otp || '123456');
+      setOtpSent(true);
+      setOtpTimer(30);
+      setCanResend(false);
+      setOtpCode('');
+    } else {
+      const msg = res.message || 'Failed to send login OTP.';
+      setError(msg);
+      if (msg.toLowerCase().includes('register')) {
+        setIsNotRegisteredError(true);
+      }
+    }
+  };
+
+  // Handle OTP Submit
+  const handleOtpLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!otpCode || otpCode.length !== 6) {
+      setError('Please enter the 6-digit OTP code.');
+      return;
+    }
+
+    setSubmitting(true);
+    const result = await loginWithOtp(mobile, otpCode, role);
+    setSubmitting(false);
+
+    if (result.success) {
+      if (result.role === 'worker') navigate('/worker/dashboard');
+      else if (result.role === 'admin') navigate('/admin/dashboard');
+      else navigate('/customer/dashboard');
+    } else {
+      setError(result.message || 'OTP verification failed.');
+    }
+  };
+
+  // Handle Password Submit
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loginMode === 'otp') {
+      return handleOtpLogin(e);
+    }
+
     setError('');
     setIsNotRegisteredError(false);
 
@@ -65,7 +145,6 @@ export default function LoginPage() {
       setError(msg);
       if (msg.toLowerCase().includes('register')) {
         setIsNotRegisteredError(true);
-        // Automatically redirect to registration after 2 seconds
         setTimeout(() => {
           navigate(`/register?role=${role === 'admin' ? 'customer' : role}&must_register=true&mobile=${mobile}`);
         }, 2000);
@@ -77,6 +156,7 @@ export default function LoginPage() {
     setRole(demoRole);
     setMobile(demoMobile);
     setPassword(demoPw);
+    setLoginMode('password');
     setError('');
     setIsNotRegisteredError(false);
   };
@@ -172,6 +252,34 @@ export default function LoginPage() {
           </div>
         )}
 
+        {/* Login Method Toggle: Password vs OTP */}
+        <div className="flex border-b border-slate-200 text-xs font-bold text-slate-500">
+          <button
+            type="button"
+            onClick={() => { setLoginMode('password'); setError(''); }}
+            className={`flex-1 py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5 ${
+              loginMode === 'password'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent hover:text-slate-700'
+            }`}
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>Password Login</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => { setLoginMode('otp'); setError(''); }}
+            className={`flex-1 py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5 ${
+              loginMode === 'otp'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent hover:text-slate-700'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Quick OTP Login</span>
+          </button>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Registered Mobile Number *</label>
@@ -193,39 +301,123 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">Password *</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
-              <input
-                type={showPw ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError('');
-                }}
-                placeholder="Enter password"
-                className="input-field pl-10 pr-10"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw(!showPw)}
-                className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600"
-              >
-                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+          {loginMode === 'password' ? (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Password *</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+                <input
+                  type={showPw ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="Enter password"
+                  className="input-field pl-10 pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600"
+                >
+                  {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-3 pt-1">
+              {!otpSent ? (
+                <button
+                  type="button"
+                  disabled={sendingOtp || mobile.length !== 10}
+                  onClick={handleSendLoginOtp}
+                  className="btn-primary w-full py-2.5 text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {sendingOtp ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                  <span>{sendingOtp ? 'Verifying & Sending OTP...' : 'Send Login OTP →'}</span>
+                </button>
+              ) : (
+                <div className="space-y-3 animate-in fade-in duration-200">
+                  {/* Simulated SMS card */}
+                  <div className="p-3 rounded-2xl bg-blue-50/80 border border-blue-200 text-blue-900 text-xs space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 font-bold text-blue-800 text-[11px]">
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>Incoming SMS Preview</span>
+                      </div>
+                      <span className="text-[10px] text-blue-600 font-mono">Just now</span>
+                    </div>
+                    <p className="text-blue-950 font-medium">
+                      Your TaskStream login OTP is <strong className="font-mono text-blue-700 text-sm tracking-wider">{simulatedOtp}</strong>. Valid for 5 minutes.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setOtpCode(simulatedOtp)}
+                      className="w-full py-1 px-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[11px] transition flex items-center justify-center gap-1"
+                    >
+                      ⚡ Autofill OTP: {simulatedOtp}
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1 text-center">
+                      Enter 6-Digit OTP Code
+                    </label>
+                    <input
+                      type="text"
+                      maxLength="6"
+                      inputMode="numeric"
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="• • • • • •"
+                      className="w-full text-center tracking-[0.5em] text-2xl font-mono font-bold py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50"
+                      autoFocus
+                      required
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <button
+                      type="button"
+                      onClick={() => { setOtpSent(false); setOtpCode(''); }}
+                      className="text-slate-500 hover:underline"
+                    >
+                      Change Number
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canResend}
+                      onClick={handleSendLoginOtp}
+                      className={`font-bold flex items-center gap-1 ${
+                        canResend ? 'text-blue-600 hover:underline cursor-pointer' : 'text-slate-400 cursor-not-allowed'
+                      }`}
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>{canResend ? 'Resend OTP' : `Resend in ${otpTimer}s`}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <button
             type="submit"
-            disabled={submitting || !isFormValid}
+            disabled={
+              submitting ||
+              (loginMode === 'password' && !isPasswordFormValid) ||
+              (loginMode === 'otp' && (!otpSent || !isOtpFormValid))
+            }
             className={`btn-primary w-full py-3 mt-2 transition ${
-              !isFormValid ? 'opacity-60 cursor-not-allowed' : ''
+              (loginMode === 'password' && !isPasswordFormValid) ||
+              (loginMode === 'otp' && (!otpSent || !isOtpFormValid))
+                ? 'opacity-60 cursor-not-allowed'
+                : ''
             } ${role === 'worker' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
           >
-            {submitting ? 'Authenticating...' : `Sign In as ${role.toUpperCase()}`}
+            {submitting ? 'Authenticating...' : loginMode === 'otp' ? `Verify OTP & Log In as ${role.toUpperCase()}` : `Sign In as ${role.toUpperCase()}`}
           </button>
         </form>
 

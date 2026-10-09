@@ -253,6 +253,55 @@
     </div>
   </div>
 
+  <!-- Registration OTP Verification Modal -->
+  <div id="reg-otp-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(3px);">
+    <div style="background:#fff; width:100%; max-width:24rem; border-radius:1.25rem; padding:1.75rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid var(--slate-200); position:relative;">
+      <button type="button" onclick="closeRegOtpModal()" style="position:absolute; top:1rem; right:1rem; border:none; background:#f1f5f9; width:1.75rem; height:1.75rem; border-radius:50%; font-size:1rem; cursor:pointer; color:#64748b; display:flex; align-items:center; justify-content:center;">✕</button>
+      
+      <div style="text-align:center; margin-bottom:1.25rem;">
+        <div style="font-size:2.5rem; margin-bottom:0.25rem;">🛡️</div>
+        <h3 style="font-size:1.2rem; font-weight:800; color:var(--slate-900); margin:0;">Verify Mobile OTP</h3>
+        <p style="font-size:0.75rem; color:var(--slate-500); margin:0.35rem 0 0 0; line-height:1.4;">
+          Enter the 6-digit verification code sent to <strong id="reg-otp-target-mobile" style="color:var(--slate-800);">+91 </strong>
+        </p>
+      </div>
+
+      <!-- Simulated SMS Toast -->
+      <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:0.75rem; padding:0.75rem; margin-bottom:1rem; font-size:0.75rem; color:#1e3a8a;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <strong style="color:#1d4ed8;">💬 Incoming SMS Preview</strong>
+          <span style="font-size:0.65rem; color:#3b82f6;">Just now</span>
+        </div>
+        <p style="margin:0 0 0.5rem 0; font-weight:500;">
+          Your TaskStream OTP is <strong id="reg-simulated-otp-code" style="font-size:0.9rem; letter-spacing:0.1em; color:#1d4ed8; background:#dbeafe; padding:0.1rem 0.35rem; border-radius:0.25rem;">123456</strong>. Valid for 5 minutes.
+        </p>
+        <button type="button" onclick="autofillRegOtp()" style="width:100%; padding:0.35rem; border-radius:0.5rem; background:#2563eb; color:#fff; border:none; font-size:0.72rem; font-weight:700; cursor:pointer;">
+          ⚡ Autofill OTP Code
+        </button>
+      </div>
+
+      <div id="reg-otp-error" style="display:none; background:#fef2f2; border:1px solid #fecaca; color:#dc2626; font-size:0.75rem; font-weight:600; padding:0.6rem 0.75rem; border-radius:0.5rem; margin-bottom:0.85rem;"></div>
+
+      <div style="margin-bottom:1.25rem;">
+        <label style="font-size:0.75rem; font-weight:700; color:var(--slate-700); display:block; margin-bottom:0.35rem; text-align:center;">6-Digit OTP Code *</label>
+        <input type="text" id="reg-otp-input" maxlength="6" inputmode="numeric" placeholder="• • • • • •" style="width:100%; text-align:center; letter-spacing:0.4em; font-size:1.5rem; font-weight:800; font-family:monospace; padding:0.6rem; border:1.5px solid var(--slate-300); border-radius:0.75rem; outline:none; box-sizing:border-box;">
+      </div>
+
+      <button type="button" id="reg-otp-verify-btn" onclick="submitVerifyRegOtp()" style="width:100%; padding:0.85rem; background:var(--brand, #2563eb); color:#fff; border:none; border-radius:0.75rem; font-weight:700; font-size:0.9rem; cursor:pointer; box-shadow:0 4px 12px rgba(37,99,235,0.25);">
+        Verify & Complete Registration →
+      </button>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; font-size:0.75rem; color:var(--slate-500);">
+        <button type="button" onclick="closeRegOtpModal()" style="border:none; background:transparent; color:var(--slate-600); cursor:pointer; font-weight:600;">
+          ← Change Mobile
+        </button>
+        <button type="button" id="reg-otp-resend-btn" onclick="resendRegOtp()" disabled style="border:none; background:transparent; color:var(--slate-400); cursor:not-allowed; font-weight:700;">
+          Resend in 30s
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase SDK (compat mode) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

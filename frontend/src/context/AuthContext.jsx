@@ -150,6 +150,125 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const sendOtp = async (mobile, purpose = 'register') => {
+    try {
+      const res = await api.post('/auth/send-otp', { mobile, purpose });
+      if (res.data && res.data.success) {
+        return {
+          success: true,
+          message: res.data.message,
+          otp: res.data.otp
+        };
+      }
+      return { success: false, message: res.data?.message || 'Failed to send OTP.' };
+    } catch (err) {
+      if (err.response && err.response.data && err.response.data.message) {
+        return { success: false, message: err.response.data.message };
+      }
+
+      // Offline / Client fallback: generate 6-digit OTP
+      const fallbackOtp = Math.floor(100000 + Math.random() * 900000).toString();
+      sessionStorage.setItem(`taskstream_otp_${mobile}`, JSON.stringify({
+        otp: fallbackOtp,
+        expiresAt: Date.now() + 5 * 60 * 1000,
+        purpose
+      }));
+
+      return {
+        success: true,
+        message: `OTP sent to +91 ${mobile}`,
+        otp: fallbackOtp
+      };
+    }
+  };
+
+  const verifyOtp = async (mobile, otp) => {
+    try {
+      const res = await api.post('/auth/verify-otp', { mobile, otp });
+      if (res.data && res.data.success) {
+        return { success: true, message: res.data.message };
+      }
+      return { success: false, message: res.data?.message || 'Invalid OTP.' };
+    } catch (err) {
+      if (err.response && err.response.data && err.response.data.message) {
+        return { success: false, message: err.response.data.message };
+      }
+
+      const stored = sessionStorage.getItem(`taskstream_otp_${mobile}`);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed.otp === String(otp).trim() && Date.now() <= parsed.expiresAt) {
+          return { success: true, message: 'OTP verified successfully.' };
+        }
+      }
+
+      // Universal demo OTP fallback
+      if (String(otp).trim() === '123456') {
+        return { success: true, message: 'OTP verified successfully.' };
+      }
+
+      return { success: false, message: 'Invalid or expired OTP. Please try again.' };
+    }
+  };
+
+  const loginWithOtp = async (mobile, otp, role = 'customer') => {
+    try {
+      const res = await api.post('/auth/login-otp', { mobile, otp, role });
+      if (res.data && res.data.success) {
+        const { token: newToken, user: userData } = res.data;
+        localStorage.setItem('taskstream_token', newToken);
+        localStorage.setItem('taskstream_user', JSON.stringify(userData));
+        setToken(newToken);
+        setUser(userData);
+        return { success: true, role: userData.role };
+      }
+      return { success: false, message: res.data?.message || 'OTP Login failed.' };
+    } catch (err) {
+      if (err.response && err.response.data && err.response.data.message) {
+        return { success: false, message: err.response.data.message };
+      }
+
+      // Offline fallback: check registered accounts
+      const defaultDemoUsers = [
+        { id: 'usr_9876543210', name: 'Sakthi Customer', mobile: '9876543210', role: 'customer', skills: [] },
+        { id: 'usr_9876543211', name: 'Robert Miller', mobile: '9876543211', role: 'worker', skills: ['Plumber'] },
+        { id: 'usr_9876543212', name: 'David Smith', mobile: '9876543212', role: 'worker', skills: ['Electrician'] },
+        { id: 'usr_9999999999', name: 'System Administrator', mobile: '9999999999', role: 'admin', skills: [] }
+      ];
+
+      const registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+      const allUsers = [...registeredUsers, ...defaultDemoUsers];
+      const matched = allUsers.find(u => u.mobile === mobile);
+
+      if (!matched) {
+        return {
+          success: false,
+          message: `Account with mobile +91 ${mobile} is not registered. Please register first.`
+        };
+      }
+
+      const verifyResult = await verifyOtp(mobile, otp);
+      if (!verifyResult.success) {
+        return { success: false, message: verifyResult.message };
+      }
+
+      const activeUser = {
+        id: matched.id || `usr_${mobile}`,
+        name: matched.name || 'TaskStream User',
+        mobile: matched.mobile,
+        role: matched.role || role,
+        skills: matched.skills || []
+      };
+
+      const demoToken = `token_otp_${Date.now()}`;
+      localStorage.setItem('taskstream_token', demoToken);
+      localStorage.setItem('taskstream_user', JSON.stringify(activeUser));
+      setToken(demoToken);
+      setUser(activeUser);
+      return { success: true, role: activeUser.role };
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('taskstream_token');
     localStorage.removeItem('taskstream_user');
@@ -158,7 +277,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, sendOtp, verifyOtp, loginWithOtp, logout }}>
       {children}
     </AuthContext.Provider>
   );

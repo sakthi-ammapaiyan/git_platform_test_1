@@ -202,6 +202,16 @@
           <div id="auth-error" style="display:none; background:var(--red-50, #fef2f2); color:var(--red-600, #dc2626); font-size:0.8125rem; font-weight:500; padding:0.75rem 1rem; border-radius:0.75rem; margin-bottom:1rem; border:1px solid var(--red-200, #fecaca);">
           </div>
 
+          <!-- Method Selector Tabs: Password vs OTP -->
+          <div style="display:flex; border-bottom:1.5px solid var(--slate-200); margin-bottom:1.25rem;">
+            <button type="button" id="method-tab-pw" onclick="switchLoginMethod('password')" style="flex:1; padding:0.5rem; font-size:0.8125rem; font-weight:700; border:none; background:transparent; border-bottom:2px solid var(--brand, #2563eb); color:var(--brand, #2563eb); cursor:pointer;">
+              🔑 Password Login
+            </button>
+            <button type="button" id="method-tab-otp" onclick="switchLoginMethod('otp')" style="flex:1; padding:0.5rem; font-size:0.8125rem; font-weight:700; border:none; background:transparent; border-bottom:2px solid transparent; color:var(--slate-500); cursor:pointer;">
+              📲 Quick OTP Login
+            </button>
+          </div>
+
           <form id="login-form" class="space-y-4">
             <!-- 1. Mobile Number (Required) -->
             <div>
@@ -215,14 +225,53 @@
               <p id="mobile-error" class="field-error">Please enter your 10-digit registered mobile number.</p>
             </div>
 
-            <!-- 2. Password (Required) -->
-            <div>
+            <!-- 2. Password Container (Password Mode) -->
+            <div id="password-field-container">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
                 <label style="font-size:0.75rem; font-weight:600; color:var(--slate-600);" for="pw">Password *</label>
                 <a href="#" onclick="alert('For demo accounts, use password: 123456'); return false;" style="font-size:0.7rem; color:var(--brand, #2563eb); text-decoration:none;">Forgot?</a>
               </div>
-              <input id="pw" type="password" placeholder="Enter password" class="form-input" required minlength="6" autocomplete="current-password">
+              <input id="pw" type="password" placeholder="Enter password" class="form-input" minlength="6" autocomplete="current-password">
               <p id="pw-error" class="field-error">Password must be at least 6 characters.</p>
+            </div>
+
+            <!-- 3. OTP Container (OTP Mode) -->
+            <div id="otp-field-container" style="display:none;">
+              <div id="login-otp-send-box" style="margin-bottom:0.75rem;">
+                <button type="button" id="login-send-otp-btn" onclick="sendLoginOtp()" style="width:100%; padding:0.65rem; border-radius:0.6rem; border:1px solid var(--slate-300); background:#f8fafc; font-size:0.8125rem; font-weight:700; color:var(--slate-700); cursor:pointer;">
+                  📲 Send Login OTP →
+                </button>
+              </div>
+
+              <div id="login-otp-verify-box" style="display:none;">
+                <!-- Simulated SMS Alert -->
+                <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:0.75rem; padding:0.75rem; margin-bottom:0.85rem; font-size:0.75rem; color:#1e3a8a;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                    <strong style="color:#1d4ed8;">💬 Incoming SMS Preview</strong>
+                    <span style="font-size:0.65rem; color:#3b82f6;">Just now</span>
+                  </div>
+                  <p style="margin:0 0 0.5rem 0; font-weight:500;">
+                    Your TaskStream login OTP is <strong id="login-simulated-otp-code" style="font-size:0.9rem; letter-spacing:0.1em; color:#1d4ed8; background:#dbeafe; padding:0.1rem 0.35rem; border-radius:0.25rem;">123456</strong>. Valid for 5 minutes.
+                  </p>
+                  <button type="button" onclick="autofillLoginOtp()" style="width:100%; padding:0.35rem; border-radius:0.5rem; background:#2563eb; color:#fff; border:none; font-size:0.72rem; font-weight:700; cursor:pointer;">
+                    ⚡ Autofill OTP Code
+                  </button>
+                </div>
+
+                <div>
+                  <label style="font-size:0.75rem; font-weight:700; color:var(--slate-700); display:block; margin-bottom:0.35rem; text-align:center;">6-Digit Login OTP *</label>
+                  <input type="text" id="login-otp-input" maxlength="6" inputmode="numeric" placeholder="• • • • • •" style="width:100%; text-align:center; letter-spacing:0.4em; font-size:1.4rem; font-weight:800; font-family:monospace; padding:0.5rem; border:1.5px solid var(--slate-300); border-radius:0.75rem; outline:none; box-sizing:border-box;">
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.5rem; font-size:0.72rem; color:var(--slate-500);">
+                  <button type="button" onclick="resetLoginOtp()" style="border:none; background:transparent; color:var(--slate-600); cursor:pointer;">
+                    Change Number
+                  </button>
+                  <button type="button" id="login-resend-otp-btn" onclick="sendLoginOtp()" disabled style="border:none; background:transparent; color:var(--slate-400); cursor:not-allowed; font-weight:700;">
+                    Resend in 30s
+                  </button>
+                </div>
+              </div>
             </div>
 
             <button type="submit" id="submit-btn" class="btn-brand" style="width:100%; padding:0.85rem; border-radius:0.75rem; font-size:0.95rem; font-weight:700; cursor:pointer; border:none; background:var(--brand, #2563eb); color:#fff; transition:all 150ms;">
