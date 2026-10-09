@@ -13,6 +13,16 @@ export default function Navbar() {
     navigate('/login');
   };
 
+  const handleSignInNav = (e) => {
+    const hasRegistered = localStorage.getItem('taskstream_has_registered') === 'true';
+    const registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+    if (!hasRegistered && registeredUsers.length === 0) {
+      if (e) e.preventDefault();
+      alert('⚠️ Registration Required!\nFirst register on TaskStream, then only login.\n\nOpening registration page now...');
+      navigate('/register?must_register=true');
+    }
+  };
+
   const getDashboardPath = () => {
     if (!user) return '/login';
     if (user.role === 'worker') return '/worker/dashboard';
@@ -117,11 +127,11 @@ export default function Navbar() {
               </div>
             ) : (
               <div className="flex items-center gap-3 pl-4 border-l border-slate-200">
-                <Link to="/login" className="text-sm font-semibold text-slate-700 hover:text-blue-600 transition px-3 py-2">
+                <Link to="/login" onClick={handleSignInNav} className="text-sm font-semibold text-slate-700 hover:text-blue-600 transition px-3 py-2">
                   Sign In
                 </Link>
                 <Link to="/register" className="btn-primary text-xs">
-                  Register Account
+                  Register First
                 </Link>
               </div>
             )}
@@ -185,8 +195,8 @@ export default function Navbar() {
             </>
           ) : (
             <div className="pt-2 flex flex-col gap-2 border-t border-slate-100">
-              <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="btn-secondary w-full text-center">Sign In</Link>
-              <Link to="/register" onClick={() => setMobileMenuOpen(false)} className="btn-primary w-full text-center">Register Account</Link>
+              <Link to="/login" onClick={(e) => { setMobileMenuOpen(false); handleSignInNav(e); }} className="btn-secondary w-full text-center">Sign In</Link>
+              <Link to="/register" onClick={() => setMobileMenuOpen(false)} className="btn-primary w-full text-center">Register First</Link>
             </div>
           )}
         </div>

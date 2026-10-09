@@ -12,7 +12,45 @@
   <link rel="icon" href="../images/favicon.png" type="image/png">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
+
+  <!-- =========================================================
+       STRICT REGISTRATION GATE:
+       "First register, then only login. If in case does not register,
+       do NOT open the login page."
+       ========================================================= -->
+  <script>
+    (function enforceRegistrationGatekeeper() {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var isRegisteredRedirect = params.get('registered') === 'true';
+        var hasRegistered = localStorage.getItem('taskstream_has_registered') === 'true';
+        var adminDirect = (params.get('role') === 'admin' && params.get('admin_access') === 'true');
+        var registeredUsers = [];
+        try {
+          registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+        } catch (e) {}
+
+        // If not registered: STRICTLY DO NOT OPEN LOGIN PAGE!
+        if (!isRegisteredRedirect && !hasRegistered && !adminDirect && registeredUsers.length === 0) {
+          var targetRole = params.get('role') || 'customer';
+          // Immediately replace location to register page with warning
+          window.location.replace('register.html?role=' + encodeURIComponent(targetRole) + '&must_register=true');
+        }
+      } catch (err) {
+        console.error('Registration gate error:', err);
+      }
+    })();
+  </script>
+
   <style>
+    /* Prevent flash of login form before gate verification */
+    #login-card-container {
+      display: none;
+    }
+    #gate-denied-box {
+      display: none;
+    }
+
     .mobile-wrapper {
       display: flex;
       align-items: center;
@@ -103,101 +141,167 @@
   <div class="min-h-screen bg-surface font-sans text-slate-900" style="display:flex; align-items:center; justify-content:center; padding:1.5rem 1.5rem 3rem;">
     <div style="width:100%; max-width:25rem;">
 
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-        <a href="../index.html" style="font-size:0.875rem; font-weight:600; color:var(--slate-500); text-decoration:none; transition:color 150ms;">← Back to Home</a>
-        <a href="register.html" id="top-register-link" style="font-size:0.8125rem; font-weight:700; color:var(--brand, #2563eb); text-decoration:none;">New User? Register First →</a>
+      <!-- LOCKED SCREEN: Shown if user has not registered -->
+      <div id="gate-denied-box" style="display:none; background:#fff; padding:2.25rem 2rem; border-radius:1.25rem; border:1.5px solid #fecaca; box-shadow:0 10px 25px -5px rgba(220,38,38,0.08); text-align:center;">
+        <div style="font-size:3rem; margin-bottom:0.75rem;">🔒</div>
+        <span style="display:inline-block; font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; background:#fee2e2; color:#991b1b; padding:0.25rem 0.65rem; border-radius:999px; margin-bottom:0.75rem;">
+          Access Locked
+        </span>
+        <h2 style="font-size:1.35rem; font-weight:800; color:#991b1b; margin:0 0 0.5rem 0;">Registration Required</h2>
+        <p style="font-size:0.85rem; color:#64748b; margin:0 0 1.25rem 0; line-height:1.5;">
+          <strong>First register, then only login.</strong><br>
+          You cannot open the login page without registering first on TaskStream.
+        </p>
+        <div style="margin-bottom:1rem; padding:0.75rem; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:0.75rem; font-size:0.75rem; color:#475569;">
+          Redirecting you to the registration page in <strong id="redirect-counter">2</strong>s...
+        </div>
+        <a id="gate-redirect-link" href="register.html?must_register=true" style="display:block; width:100%; padding:0.85rem; border-radius:0.75rem; background:var(--brand, #2563eb); color:#fff; text-decoration:none; font-weight:700; font-size:0.9rem; box-sizing:border-box;">
+          Go to Registration Page Now →
+        </a>
       </div>
 
-      <div style="background:#fff; padding:2rem; border-radius:1.25rem; border:1px solid var(--slate-200); box-shadow:0 10px 25px -5px rgba(0,0,0,0.05);">
-        
-        <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1.25rem;">
-          <img src="../images/logo.png" alt="TaskStream logo" width="48" height="48" style="width:3rem; height:3rem; object-fit:contain;">
-          <div>
-            <h1 id="login-title" style="font-size:1.4rem; font-weight:800; color:var(--slate-900); margin:0;">Welcome Back</h1>
-            <p id="login-sub" style="color:var(--slate-500); font-size:0.8125rem; margin:0.125rem 0 0 0;">Enter your registered details to login.</p>
-          </div>
+      <!-- AUTHORIZED LOGIN CONTAINER: Only displayed once registration is verified -->
+      <div id="login-card-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+          <a href="../index.html" style="font-size:0.875rem; font-weight:600; color:var(--slate-500); text-decoration:none; transition:color 150ms;">← Back to Home</a>
+          <a href="register.html" id="top-register-link" style="font-size:0.8125rem; font-weight:700; color:var(--brand, #2563eb); text-decoration:none;">Create Another Account →</a>
         </div>
 
-        <!-- Role Selector Tabs -->
-        <div class="role-tabs">
-          <button type="button" id="tab-customer" class="role-tab-btn active" onclick="switchRole('customer')">
-            Customer
-          </button>
-          <button type="button" id="tab-worker" class="role-tab-btn" onclick="switchRole('worker')">
-            Worker
-          </button>
-          <button type="button" id="tab-admin" class="role-tab-btn" onclick="switchRole('admin')">
-            Admin
-          </button>
-        </div>
-
-        <!-- Success Banner from Registration Redirect -->
-        <div id="registration-success-banner" style="display:none; background:#ecfdf5; color:#047857; font-size:0.8125rem; font-weight:600; padding:0.75rem 1rem; border-radius:0.75rem; margin-bottom:1rem; border:1px solid #a7f3d0;">
-          <span style="display:flex; align-items:center; gap:0.5rem;">
-            <span>✅</span>
-            <span>Registration successful! Please login with your password to continue.</span>
-          </span>
-        </div>
-
-        <!-- Auth Status/Error -->
-        <div id="auth-error" style="display:none; background:var(--red-50, #fef2f2); color:var(--red-600, #dc2626); font-size:0.8125rem; font-weight:500; padding:0.75rem 1rem; border-radius:0.75rem; margin-bottom:1rem; border:1px solid var(--red-200, #fecaca);">
-        </div>
-
-        <form id="login-form" class="space-y-4">
-          <!-- 1. Mobile Number (Required) -->
-          <div>
-            <label style="font-size:0.75rem; font-weight:600; color:var(--slate-600); display:block; margin-bottom:0.25rem;" for="mobile">Registered Mobile Number *</label>
-            <div class="mobile-wrapper">
-              <span class="mobile-prefix">
-                <span class="flag">🇮🇳</span> +91
-              </span>
-              <input id="mobile" type="tel" inputmode="numeric" class="mobile-input" placeholder="9876543210" maxlength="10" autocomplete="tel" required>
+        <div style="background:#fff; padding:2rem; border-radius:1.25rem; border:1px solid var(--slate-200); box-shadow:0 10px 25px -5px rgba(0,0,0,0.05);">
+          
+          <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1.25rem;">
+            <img src="../images/logo.png" alt="TaskStream logo" width="48" height="48" style="width:3rem; height:3rem; object-fit:contain;">
+            <div>
+              <h1 id="login-title" style="font-size:1.4rem; font-weight:800; color:var(--slate-900); margin:0;">Welcome Back</h1>
+              <p id="login-sub" style="color:var(--slate-500); font-size:0.8125rem; margin:0.125rem 0 0 0;">Enter your registered details to login.</p>
             </div>
-            <p id="mobile-error" class="field-error">Please enter your 10-digit registered mobile number.</p>
           </div>
 
-          <!-- 2. Password (Required) -->
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
-              <label style="font-size:0.75rem; font-weight:600; color:var(--slate-600);" for="pw">Password *</label>
-              <a href="#" onclick="alert('For demo accounts, use password: 123456'); return false;" style="font-size:0.7rem; color:var(--brand, #2563eb); text-decoration:none;">Forgot?</a>
+          <!-- Role Selector Tabs -->
+          <div class="role-tabs">
+            <button type="button" id="tab-customer" class="role-tab-btn active" onclick="switchRole('customer')">
+              Customer
+            </button>
+            <button type="button" id="tab-worker" class="role-tab-btn" onclick="switchRole('worker')">
+              Worker
+            </button>
+            <button type="button" id="tab-admin" class="role-tab-btn" onclick="switchRole('admin')">
+              Admin
+            </button>
+          </div>
+
+          <!-- Success Banner from Registration Redirect -->
+          <div id="registration-success-banner" style="display:none; background:#ecfdf5; color:#047857; font-size:0.8125rem; font-weight:600; padding:0.75rem 1rem; border-radius:0.75rem; margin-bottom:1rem; border:1px solid #a7f3d0;">
+            <span style="display:flex; align-items:center; gap:0.5rem;">
+              <span>✅</span>
+              <span>Registration verified! Please login with your registered mobile and password.</span>
+            </span>
+          </div>
+
+          <!-- Auth Status/Error -->
+          <div id="auth-error" style="display:none; background:var(--red-50, #fef2f2); color:var(--red-600, #dc2626); font-size:0.8125rem; font-weight:500; padding:0.75rem 1rem; border-radius:0.75rem; margin-bottom:1rem; border:1px solid var(--red-200, #fecaca);">
+          </div>
+
+          <form id="login-form" class="space-y-4">
+            <!-- 1. Mobile Number (Required) -->
+            <div>
+              <label style="font-size:0.75rem; font-weight:600; color:var(--slate-600); display:block; margin-bottom:0.25rem;" for="mobile">Registered Mobile Number *</label>
+              <div class="mobile-wrapper">
+                <span class="mobile-prefix">
+                  <span class="flag">🇮🇳</span> +91
+                </span>
+                <input id="mobile" type="tel" inputmode="numeric" class="mobile-input" placeholder="9876543210" maxlength="10" autocomplete="tel" required>
+              </div>
+              <p id="mobile-error" class="field-error">Please enter your 10-digit registered mobile number.</p>
             </div>
-            <input id="pw" type="password" placeholder="Enter password" class="form-input" required minlength="6" autocomplete="current-password">
-            <p id="pw-error" class="field-error">Password must be at least 6 characters.</p>
+
+            <!-- 2. Password (Required) -->
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                <label style="font-size:0.75rem; font-weight:600; color:var(--slate-600);" for="pw">Password *</label>
+                <a href="#" onclick="alert('For demo accounts, use password: 123456'); return false;" style="font-size:0.7rem; color:var(--brand, #2563eb); text-decoration:none;">Forgot?</a>
+              </div>
+              <input id="pw" type="password" placeholder="Enter password" class="form-input" required minlength="6" autocomplete="current-password">
+              <p id="pw-error" class="field-error">Password must be at least 6 characters.</p>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn-brand" style="width:100%; padding:0.85rem; border-radius:0.75rem; font-size:0.95rem; font-weight:700; cursor:pointer; border:none; background:var(--brand, #2563eb); color:#fff; transition:all 150ms;">
+              Login to Dashboard →
+            </button>
+          </form>
+
+          <!-- Register first prompt -->
+          <div id="register-prompt" style="text-align:center; margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--slate-100);">
+            <p style="font-size:0.8125rem; color:var(--slate-500); margin:0;">
+              Need a new account?
+              <a href="register.html" id="bottom-register-link" style="color:var(--brand, #2563eb); font-weight:700; text-decoration:none;">Register on Platform Here →</a>
+            </p>
           </div>
 
-          <button type="submit" id="submit-btn" class="btn-brand" style="width:100%; padding:0.85rem; border-radius:0.75rem; font-size:0.95rem; font-weight:700; cursor:pointer; border:none; background:var(--brand, #2563eb); color:#fff; transition:all 150ms;">
-            Login to Dashboard →
-          </button>
-        </form>
-
-        <!-- Register first prompt -->
-        <div id="register-prompt" style="text-align:center; margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--slate-100);">
-          <p style="font-size:0.8125rem; color:var(--slate-500); margin:0;">
-            Not registered yet?
-            <a href="register.html" id="bottom-register-link" style="color:var(--brand, #2563eb); font-weight:700; text-decoration:none;">First Register Here →</a>
-          </p>
-        </div>
-
-        <!-- 1-Click Demo Login Shortcuts -->
-        <div style="margin-top:1rem; background:var(--slate-50, #f8fafc); border:1px solid var(--slate-200); border-radius:0.75rem; padding:0.75rem;">
-          <p style="font-size:0.7rem; font-weight:700; color:var(--slate-500); text-transform:uppercase; margin-bottom:0.5rem; letter-spacing:0.05em;">1-Click Demo Testing</p>
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <button type="button" onclick="quickLogin('customer')" style="flex:1; min-width:5.5rem; padding:0.35rem 0.5rem; font-size:0.72rem; font-weight:600; border-radius:0.5rem; border:1px solid var(--slate-200); background:#fff; color:var(--slate-700); cursor:pointer;">
-              👤 Customer
-            </button>
-            <button type="button" onclick="quickLogin('worker')" style="flex:1; min-width:5.5rem; padding:0.35rem 0.5rem; font-size:0.72rem; font-weight:600; border-radius:0.5rem; border:1px solid var(--slate-200); background:#fff; color:var(--slate-700); cursor:pointer;">
-              🔧 Worker
-            </button>
-            <button type="button" onclick="quickLogin('admin')" style="flex:1; min-width:5.5rem; padding:0.35rem 0.5rem; font-size:0.72rem; font-weight:600; border-radius:0.5rem; border:1px solid var(--slate-200); background:#fff; color:var(--slate-700); cursor:pointer;">
-              🛡️ Admin
-            </button>
+          <!-- 1-Click Demo Login Shortcuts -->
+          <div style="margin-top:1rem; background:var(--slate-50, #f8fafc); border:1px solid var(--slate-200); border-radius:0.75rem; padding:0.75rem;">
+            <p style="font-size:0.7rem; font-weight:700; color:var(--slate-500); text-transform:uppercase; margin-bottom:0.5rem; letter-spacing:0.05em;">Registered Demo Accounts</p>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" onclick="quickLogin('customer')" style="flex:1; min-width:5.5rem; padding:0.35rem 0.5rem; font-size:0.72rem; font-weight:600; border-radius:0.5rem; border:1px solid var(--slate-200); background:#fff; color:var(--slate-700); cursor:pointer;">
+                👤 Customer
+              </button>
+              <button type="button" onclick="quickLogin('worker')" style="flex:1; min-width:5.5rem; padding:0.35rem 0.5rem; font-size:0.72rem; font-weight:600; border-radius:0.5rem; border:1px solid var(--slate-200); background:#fff; color:var(--slate-700); cursor:pointer;">
+                🔧 Worker
+              </button>
+              <button type="button" onclick="quickLogin('admin')" style="flex:1; min-width:5.5rem; padding:0.35rem 0.5rem; font-size:0.72rem; font-weight:600; border-radius:0.5rem; border:1px solid var(--slate-200); background:#fff; color:var(--slate-700); cursor:pointer;">
+                🛡️ Admin
+              </button>
+            </div>
           </div>
-        </div>
 
+        </div>
       </div>
+
     </div>
   </div>
+
+  <!-- Gate Verification Display Logic -->
+  <script>
+    (function renderGateState() {
+      var params = new URLSearchParams(window.location.search);
+      var isRegisteredRedirect = params.get('registered') === 'true';
+      var hasRegistered = localStorage.getItem('taskstream_has_registered') === 'true';
+      var adminDirect = (params.get('role') === 'admin' && params.get('admin_access') === 'true');
+      var registeredUsers = [];
+      try {
+        registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+      } catch (e) {}
+
+      var cardEl = document.getElementById('login-card-container');
+      var deniedEl = document.getElementById('gate-denied-box');
+
+      if (isRegisteredRedirect || hasRegistered || adminDirect || registeredUsers.length > 0) {
+        // User is authorized to see login page
+        if (cardEl) cardEl.style.display = 'block';
+        if (deniedEl) deniedEl.style.display = 'none';
+      } else {
+        // User NOT registered: DO NOT OPEN LOGIN PAGE!
+        if (cardEl) cardEl.style.display = 'none';
+        if (deniedEl) deniedEl.style.display = 'block';
+
+        var targetRole = params.get('role') || 'customer';
+        var regUrl = 'register.html?role=' + encodeURIComponent(targetRole) + '&must_register=true';
+        var linkEl = document.getElementById('gate-redirect-link');
+        if (linkEl) linkEl.href = regUrl;
+
+        var count = 2;
+        var counterEl = document.getElementById('redirect-counter');
+        var timer = setInterval(function() {
+          count--;
+          if (counterEl) counterEl.textContent = count;
+          if (count <= 0) {
+            clearInterval(timer);
+            window.location.replace(regUrl);
+          }
+        }, 1000);
+      }
+    })();
+  </script>
 
   <!-- Firebase SDK (compat mode) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

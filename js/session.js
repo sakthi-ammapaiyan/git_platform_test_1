@@ -160,6 +160,20 @@ async function registerUser(role, name, mobile, password, skills) {
   });
   saveStoredUsers(existingUsers);
 
+  // Sync to registered users list and mark registration as completed
+  var registeredList = [];
+  try {
+    registeredList = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+  } catch (e) {}
+  registeredList.push({
+    name: name,
+    mobile: mobile,
+    role: role,
+    skills: skills || []
+  });
+  localStorage.setItem('taskstream_registered_users', JSON.stringify(registeredList));
+  markUserRegistered(mobile);
+
   return {
     success: true,
     uid: uid,
@@ -171,8 +185,46 @@ async function registerUser(role, name, mobile, password, skills) {
 }
 
 /**
+ * Check if the current client has registered on the platform.
+ * Returns true only if registration has occurred on this browser or if registered users exist.
+ */
+function hasUserRegistered() {
+  if (localStorage.getItem('taskstream_has_registered') === 'true') return true;
+  var regList = [];
+  try {
+    regList = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+  } catch (e) {}
+  return regList.length > 0;
+}
+
+/**
+ * Mark registration complete for a mobile number.
+ */
+function markUserRegistered(mobile) {
+  localStorage.setItem('taskstream_has_registered', 'true');
+  if (mobile) {
+    localStorage.setItem('taskstream_last_registered_mobile', mobile);
+  }
+}
+
+/**
+ * Verify if a mobile number is registered in stored users or registered users.
+ */
+function isMobileRegistered(mobile) {
+  var existingUsers = getStoredUsers();
+  var matchInStored = existingUsers.some(function (u) { return u.mobile === mobile; });
+  if (matchInStored) return true;
+
+  var regList = [];
+  try {
+    regList = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+  } catch (e) {}
+  return regList.some(function (u) { return u.mobile === mobile; });
+}
+
+/**
  * Login — Only registered users with matching credentials can log in.
- * Does NOT auto-register unregistered users.
+ * Strictly prevents unregistered users from logging in.
  */
 async function loginUser(role, mobile, password) {
   // Check if user already exists locally
@@ -190,6 +242,9 @@ async function loginUser(role, mobile, password) {
   if (existing.password !== password) {
     throw { code: 'auth/wrong-password', message: 'Incorrect password. Please try again.' };
   }
+
+  // Ensure registration state is marked
+  markUserRegistered(mobile);
 
   var targetRole = existing.role || role;
   var session = {

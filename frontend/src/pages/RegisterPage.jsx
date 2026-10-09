@@ -7,9 +7,10 @@ const availableSkills = ['Electrician', 'Plumber', 'Painter', 'Cleaner', 'AC Tec
 
 export default function RegisterPage() {
   const [searchParams] = useSearchParams();
+  const mustRegisterNotice = searchParams.get('must_register') === 'true';
   const [role, setRole] = useState(searchParams.get('role') || 'customer');
   const [name, setName] = useState('');
-  const [mobile, setMobile] = useState('');
+  const [mobile, setMobile] = useState(searchParams.get('mobile') || '');
   const [password, setPassword] = useState('');
   const [location, setLocation] = useState('');
   const [selectedSkills, setSelectedSkills] = useState([]);
@@ -46,9 +47,20 @@ export default function RegisterPage() {
     setSubmitting(false);
 
     if (result.success) {
+      localStorage.setItem('taskstream_has_registered', 'true');
+      localStorage.setItem('taskstream_last_registered_mobile', mobile);
       navigate(`/login?role=${role}&registered=true&mobile=${mobile}`);
     } else {
       setError(result.message || 'Registration failed.');
+    }
+  };
+
+  const handleSignInClick = (e) => {
+    const hasRegistered = localStorage.getItem('taskstream_has_registered') === 'true';
+    const registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+    if (!hasRegistered && registeredUsers.length === 0) {
+      e.preventDefault();
+      setError('⚠️ Registration required! You must complete registration below before opening the login page.');
     }
   };
 
@@ -60,8 +72,21 @@ export default function RegisterPage() {
             <Wrench className="w-6 h-6" />
           </div>
           <h2 className="text-2xl font-extrabold text-slate-900">Create Account</h2>
-          <p className="text-sm text-slate-500">Join TaskStream marketplace today</p>
+          <p className="text-sm text-slate-500">First register to access TaskStream</p>
         </div>
+
+        {/* Strict Registration Notice if bounced from login */}
+        {mustRegisterNotice && (
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1">
+            <div className="flex items-center gap-2 font-bold text-rose-700 text-sm">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>First Register, Then Only Login</span>
+            </div>
+            <p className="text-rose-800 leading-relaxed">
+              The login page is locked until you register your account. Please complete registration below to unlock login access.
+            </p>
+          </div>
+        )}
 
         {/* Role Toggle */}
         <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl font-semibold text-xs text-slate-600">
@@ -188,7 +213,7 @@ export default function RegisterPage() {
         <div className="text-center pt-2 border-t border-slate-100">
           <p className="text-xs text-slate-500">
             Already have an account?{' '}
-            <Link to="/login" className="text-blue-600 font-bold hover:underline">
+            <Link to="/login" onClick={handleSignInClick} className="text-blue-600 font-bold hover:underline">
               Sign In
             </Link>
           </p>

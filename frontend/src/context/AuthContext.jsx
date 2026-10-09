@@ -99,7 +99,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await api.post('/auth/register', { name, mobile, password, role, skills, location });
       if (res.data && res.data.success) {
-        // Registration succeeded - do NOT auto-login, require going to login page
+        localStorage.setItem('taskstream_has_registered', 'true');
+        localStorage.setItem('taskstream_last_registered_mobile', mobile);
         return {
           success: true,
           message: 'Registration successful! Please login with your password.',
@@ -117,6 +118,8 @@ export const AuthProvider = ({ children }) => {
       const registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
       const existing = registeredUsers.find(u => u.mobile === mobile);
       if (existing) {
+        localStorage.setItem('taskstream_has_registered', 'true');
+        localStorage.setItem('taskstream_last_registered_mobile', mobile);
         return {
           success: false,
           message: `Mobile number +91 ${mobile} is already registered. Please proceed to login.`
@@ -135,6 +138,8 @@ export const AuthProvider = ({ children }) => {
       };
       registeredUsers.push(newUser);
       localStorage.setItem('taskstream_registered_users', JSON.stringify(registeredUsers));
+      localStorage.setItem('taskstream_has_registered', 'true');
+      localStorage.setItem('taskstream_last_registered_mobile', mobile);
 
       return {
         success: true,

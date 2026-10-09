@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Wrench, Phone, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
@@ -7,7 +7,8 @@ export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const initialRole = searchParams.get('role') || 'customer';
   const isRegisteredRedirect = searchParams.get('registered') === 'true';
-  const initialMobile = searchParams.get('mobile') || '';
+  const savedMobile = localStorage.getItem('taskstream_last_registered_mobile') || '';
+  const initialMobile = searchParams.get('mobile') || savedMobile;
 
   const [role, setRole] = useState(initialRole);
   const [mobile, setMobile] = useState(initialMobile);
@@ -16,9 +17,24 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [isNotRegisteredError, setIsNotRegisteredError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isAllowed, setIsAllowed] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  // Strict Gate: "First register, then only login. If not registered, do not open the login page"
+  useEffect(() => {
+    const isRegisteredParam = searchParams.get('registered') === 'true';
+    const hasRegistered = localStorage.getItem('taskstream_has_registered') === 'true';
+    const registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+
+    if (!isRegisteredParam && !hasRegistered && registeredUsers.length === 0) {
+      // DO NOT OPEN LOGIN PAGE! Immediately redirect to register
+      navigate(`/register?role=${initialRole}&must_register=true`, { replace: true });
+    } else {
+      setIsAllowed(true);
+    }
+  }, [searchParams, initialRole, navigate]);
 
   const isFormValid = mobile.trim().length === 10 && password.trim().length >= 6;
 
@@ -49,6 +65,10 @@ export default function LoginPage() {
       setError(msg);
       if (msg.toLowerCase().includes('register')) {
         setIsNotRegisteredError(true);
+        // Automatically redirect to registration after 2 seconds
+        setTimeout(() => {
+          navigate(`/register?role=${role === 'admin' ? 'customer' : role}&must_register=true&mobile=${mobile}`);
+        }, 2000);
       }
     }
   };
@@ -60,6 +80,32 @@ export default function LoginPage() {
     setError('');
     setIsNotRegisteredError(false);
   };
+
+  if (!isAllowed) {
+    return (
+      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 bg-slate-50">
+        <div className="bg-white w-full max-w-md p-8 rounded-3xl border border-rose-200 shadow-xl text-center space-y-4">
+          <div className="text-4xl">🔒</div>
+          <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 px-3 py-1 rounded-full">
+            Access Locked
+          </span>
+          <h2 className="text-xl font-extrabold text-slate-900">Registration Required</h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            <strong>First register, then only login.</strong><br />
+            You cannot open the login page without registering first.
+          </p>
+          <div className="pt-2">
+            <Link
+              to={`/register?role=${role}&must_register=true`}
+              className="btn-primary inline-flex items-center gap-2"
+            >
+              Go to Registration Page <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 bg-slate-50">

@@ -30,13 +30,16 @@
           <a href="#features" style="text-decoration:none; color:inherit;">Features</a>
           <a href="#safety" style="text-decoration:none; color:inherit;">Safety</a>
           <a href="pages/customer-care.html" style="text-decoration:none; color:inherit;">Support & Help</a>
-          <a href="pages/register.html" style="padding:0.4rem 0.85rem; border-radius:0.5rem; background:var(--brand); color:#fff; text-decoration:none; font-weight:700;">Register First</a>
-          <a href="pages/login.html" style="padding:0.4rem 0.85rem; border-radius:0.5rem; border:1px solid var(--slate-300); color:var(--slate-700); text-decoration:none; font-weight:700;">Login</a>
+          <a href="pages/register.html" style="padding:0.45rem 1rem; border-radius:0.5rem; background:var(--brand); color:#fff; text-decoration:none; font-weight:700; box-shadow:0 2px 8px rgba(37,99,235,0.25);">Register First</a>
+          <a href="pages/login.html" onclick="return handleLoginNav(event, 'customer')" style="padding:0.4rem 0.85rem; border-radius:0.5rem; border:1px solid var(--slate-300); color:var(--slate-700); text-decoration:none; font-weight:700;">Login</a>
         </nav>
       </header>
 
       <!-- Hero -->
       <div style="text-align:center; margin-bottom:4rem;">
+        <div style="display:inline-flex; align-items:center; gap:0.5rem; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; padding:0.4rem 1rem; border-radius:999px; font-size:0.75rem; font-weight:700; margin-bottom:1.25rem;">
+          <span>📌</span> <span>First Register, Then Only Login</span>
+        </div>
         <h2 style="font-size:3rem; font-weight:800; letter-spacing:-0.025em; margin-bottom:1rem; line-height:1;">
           Digital Service Marketplace
         </h2>
@@ -72,7 +75,7 @@
             <a href="pages/register.html?role=customer" style="padding:0.5rem 1rem; border-radius:0.5rem; background:var(--brand); color:#fff; font-size:0.8125rem; font-weight:700; text-decoration:none;">
               Register First →
             </a>
-            <a href="pages/login.html?role=customer" style="padding:0.5rem 1rem; border-radius:0.5rem; border:1px solid var(--slate-300); color:var(--slate-700); font-size:0.8125rem; font-weight:700; text-decoration:none;">
+            <a href="pages/login.html?role=customer" onclick="return handleLoginNav(event, 'customer')" style="padding:0.5rem 1rem; border-radius:0.5rem; border:1px solid var(--slate-300); color:var(--slate-700); font-size:0.8125rem; font-weight:700; text-decoration:none;">
               Customer Login
             </a>
           </div>
@@ -94,7 +97,7 @@
             <a href="pages/register.html?role=worker" style="padding:0.5rem 1rem; border-radius:0.5rem; background:var(--emerald-600); color:#fff; font-size:0.8125rem; font-weight:700; text-decoration:none;">
               Register as Worker →
             </a>
-            <a href="pages/login.html?role=worker" style="padding:0.5rem 1rem; border-radius:0.5rem; border:1px solid var(--slate-300); color:var(--slate-700); font-size:0.8125rem; font-weight:700; text-decoration:none;">
+            <a href="pages/login.html?role=worker" onclick="return handleLoginNav(event, 'worker')" style="padding:0.5rem 1rem; border-radius:0.5rem; border:1px solid var(--slate-300); color:var(--slate-700); font-size:0.8125rem; font-weight:700; text-decoration:none;">
               Worker Login
             </a>
           </div>
@@ -113,7 +116,7 @@
             </p>
           </div>
           <div>
-            <a href="pages/login.html?role=admin" style="display:inline-block; padding:0.5rem 1rem; border-radius:0.5rem; background:var(--slate-900); color:#fff; font-size:0.8125rem; font-weight:700; text-decoration:none;">
+            <a href="pages/login.html?role=admin&admin_access=true" style="display:inline-block; padding:0.5rem 1rem; border-radius:0.5rem; background:var(--slate-900); color:#fff; font-size:0.8125rem; font-weight:700; text-decoration:none;">
               Admin Login →
             </a>
           </div>
@@ -194,6 +197,23 @@
     }
     updateGrid();
     window.addEventListener('resize', updateGrid);
+
+    // Gatekeeper function for Login navigation
+    function handleLoginNav(e, role) {
+      var hasRegistered = localStorage.getItem('taskstream_has_registered') === 'true';
+      var registeredUsers = [];
+      try {
+        registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
+      } catch (err) {}
+
+      if (!hasRegistered && registeredUsers.length === 0) {
+        if (e) e.preventDefault();
+        alert('⚠️ Registration Required!\nFirst register on TaskStream, then only login.\n\nOpening registration page now...');
+        window.location.href = 'pages/register.html?role=' + (role || 'customer') + '&must_register=true';
+        return false;
+      }
+      return true;
+    }
   </script>
   <!-- Firebase SDKs & Backend Helper -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

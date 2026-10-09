@@ -12,7 +12,7 @@ var role = params.get('role') || 'customer';
 if (['customer', 'worker', 'admin'].indexOf(role) === -1) role = 'customer';
 
 var isRegisteredRedirect = params.get('registered') === 'true';
-var prefillMobile = params.get('mobile') || '';
+var prefillMobile = params.get('mobile') || localStorage.getItem('taskstream_last_registered_mobile') || '';
 var isSubmitting = false;
 
 // ---- Role Config ----

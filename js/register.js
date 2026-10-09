@@ -18,6 +18,74 @@ var selectedSkill = 'Plumber';
 var isSubmitting = false;
 var uploadedDocName = '';
 
+// Check if redirected because user attempted to open login without registering
+if (params.get('must_register') === 'true') {
+  var alertEl = document.getElementById('must-register-alert');
+  if (alertEl) alertEl.style.display = 'block';
+}
+
+if (params.get('mobile')) {
+  var mobilePrefill = params.get('mobile').replace(/\D/g, '').slice(0, 10);
+  var regMobInput = document.getElementById('reg-mobile');
+  if (regMobInput) regMobInput.value = mobilePrefill;
+}
+
+// Verification Modal handlers for "Already Registered" check
+window.handleAlreadyRegisteredClick = function (e) {
+  if (e) e.preventDefault();
+  var hasRegistered = (typeof hasUserRegistered === 'function') ? hasUserRegistered() : (localStorage.getItem('taskstream_has_registered') === 'true');
+  if (hasRegistered) {
+    window.location.href = 'login.html?role=' + regRole;
+  } else {
+    var modal = document.getElementById('verify-account-modal');
+    if (modal) {
+      modal.style.display = 'flex';
+      var err = document.getElementById('verify-modal-error');
+      if (err) err.style.display = 'none';
+      var input = document.getElementById('verify-mobile-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+    }
+  }
+};
+
+window.closeVerifyModal = function () {
+  var modal = document.getElementById('verify-account-modal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.submitVerifyMobile = function () {
+  var input = document.getElementById('verify-mobile-input');
+  var mobile = input ? input.value.trim().replace(/\D/g, '') : '';
+  var errEl = document.getElementById('verify-modal-error');
+
+  if (!mobile || mobile.length !== 10) {
+    if (errEl) {
+      errEl.textContent = 'Please enter your 10-digit registered mobile number.';
+      errEl.style.display = 'block';
+    }
+    return;
+  }
+
+  var registered = (typeof isMobileRegistered === 'function') ? isMobileRegistered(mobile) : false;
+  if (registered) {
+    if (typeof markUserRegistered === 'function') {
+      markUserRegistered(mobile);
+    } else {
+      localStorage.setItem('taskstream_has_registered', 'true');
+      localStorage.setItem('taskstream_last_registered_mobile', mobile);
+    }
+    window.location.href = 'login.html?role=' + regRole + '&registered=true&mobile=' + encodeURIComponent(mobile);
+  } else {
+    if (errEl) {
+      errEl.textContent = '❌ Account with +91 ' + mobile + ' is NOT registered. You must register first!';
+      errEl.style.display = 'block';
+    }
+  }
+};
+
 // Switch role (Customer vs Worker)
 window.switchRegRole = function (targetRole) {
   if (['customer', 'worker'].indexOf(targetRole) === -1) return;
