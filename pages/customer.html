@@ -140,16 +140,38 @@
     <!-- Calendar View -->
     <div class="calendar-card" style="border-radius:1rem; padding:1rem; border:1px solid var(--slate-200); margin-bottom:1.25rem;">
       <div class="calendar-header">
-        <button type="button" class="calendar-nav-btn" onclick="prevMonth()">&lt;</button>
-        <div id="calendar-month-year" class="calendar-title">September 2026</div>
-        <button type="button" class="calendar-nav-btn" onclick="nextMonth()">&gt;</button>
+        <button type="button" class="calendar-nav-btn" id="calendar-prev-btn" onclick="prevMonth()" title="Previous Month">&lt;</button>
+        <div id="calendar-month-year" class="calendar-title" onclick="toggleYearPicker(event)">
+          <span id="calendar-month-label" class="calendar-month-label">September</span>
+          <button type="button" id="calendar-year-btn" class="calendar-year-btn" onclick="toggleYearPicker(event)" title="Touch 2026 to show all years">
+            <span id="calendar-year-text">2026</span>
+            <span class="year-caret">▾</span>
+          </button>
+        </div>
+        <button type="button" class="calendar-nav-btn" id="calendar-next-btn" onclick="nextMonth()" title="Next Month">&gt;</button>
       </div>
-      <div class="calendar-weekdays">
-        <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+
+      <!-- Calendar Month Days View -->
+      <div id="calendar-days-view">
+        <div class="calendar-weekdays">
+          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+        </div>
+        <div id="calendar-days-grid" class="calendar-days">
+          <!-- Rendered dynamically -->
+        </div>
       </div>
-      <div id="calendar-days-grid" class="calendar-days">
-        <!-- Rendered dynamically -->
+
+      <!-- Calendar All Years Selection View (Toggled when year is touched) -->
+      <div id="calendar-years-view" class="calendar-years-view" style="display:none;">
+        <div class="calendar-years-header">
+          <span class="calendar-years-heading">Select Year</span>
+          <span class="calendar-years-sub">Tap any year to view dates</span>
+        </div>
+        <div id="calendar-years-grid" class="calendar-years-grid">
+          <!-- Rendered dynamically -->
+        </div>
       </div>
+
       <!-- Hidden synced date input for form compatibility -->
       <input type="date" id="book-date" style="display:none;" required>
     </div>
@@ -226,6 +248,8 @@
     <div id="reschedule-error" style="display:none; background:#fef2f2; color:var(--red-600); font-size:0.8125rem; font-weight:500; padding:0.75rem 1rem; border-radius:0.75rem; margin-bottom:1rem; border:1px solid #fecaca;"></div>
     <button id="reschedule-confirm-btn" class="btn-brand" onclick="confirmReschedule()">Reschedule</button>
   </div>
+</div>
+
 <!-- ========== PAYMENT TRANSACTION MODAL ========== -->
 <div class="modal-overlay" id="payment-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(6px); z-index:50; align-items:center; justify-content:center; padding:1rem;">
   <div class="modal-box" style="background:#fff; border-radius:1rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); width:100%; max-width:24rem; padding:1.75rem; border:1px solid var(--slate-200); animation:modalIn 200ms ease-out;">
@@ -239,6 +263,10 @@
     <div style="display:flex; gap:0.75rem;">
       <button onclick="closePaymentModal()" class="btn-decline" style="flex:1;">Cancel</button>
       <button id="confirm-pay-btn" class="pay-btn" style="flex:2; margin-top:0;">Confirm Payment</button>
+    </div>
+  </div>
+</div>
+
 <!-- ========== RATING & FEEDBACK TOP/MODAL WINDOW ========== -->
 <div class="modal-overlay" id="rating-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(6px); z-index:60; align-items:center; justify-content:center; padding:1rem;">
   <div class="modal-box" style="background:#fff; border-radius:1.25rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.3); width:100%; max-width:24rem; padding:1.75rem; border:1px solid var(--slate-200); animation:modalIn 200ms ease-out; text-align:center;">

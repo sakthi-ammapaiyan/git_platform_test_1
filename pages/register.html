@@ -163,16 +163,59 @@
             <p id="name-error" class="field-error">Please enter your full name.</p>
           </div>
 
-          <!-- 2. Mobile Number -->
+          <!-- 2. Mobile Number & Inline OTP -->
           <div>
-            <label style="font-size:0.75rem; font-weight:600; color:var(--slate-600); display:block; margin-bottom:0.25rem;" for="reg-mobile">Mobile Number *</label>
-            <div class="mobile-wrapper">
-              <span class="mobile-prefix">
-                <span class="flag">🇮🇳</span> +91
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+              <label style="font-size:0.75rem; font-weight:600; color:var(--slate-600); margin:0;" for="reg-mobile">Mobile Number *</label>
+              <span id="mobile-verified-badge" style="display:none; font-size:0.7rem; font-weight:700; color:#059669; background:#ecfdf5; border:1px solid #a7f3d0; padding:0.1rem 0.4rem; border-radius:999px;">
+                ✓ Mobile Verified
               </span>
-              <input id="reg-mobile" type="tel" inputmode="numeric" class="mobile-input" placeholder="9876543210" maxlength="10" autocomplete="tel" required>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+              <div class="mobile-wrapper" style="flex:1;">
+                <span class="mobile-prefix">
+                  <span class="flag">🇮🇳</span> +91
+                </span>
+                <input id="reg-mobile" type="tel" inputmode="numeric" class="mobile-input" placeholder="9876543210" maxlength="10" autocomplete="tel" required>
+              </div>
+              <button type="button" id="reg-send-otp-btn" onclick="handleSendInlineOtp()" style="padding:0 0.85rem; height:2.75rem; border-radius:0.75rem; border:none; background:var(--brand, #2563eb); color:#fff; font-size:0.78rem; font-weight:700; cursor:pointer; white-space:nowrap; transition:all 150ms;">
+                Send OTP
+              </button>
             </div>
             <p id="mobile-error" class="field-error">Please enter a valid 10-digit mobile number.</p>
+
+            <!-- Inline OTP Box -->
+            <div id="inline-otp-box" style="display:none; margin-top:0.6rem; padding:0.85rem; background:#f8fafc; border:1px solid #cbd5e1; border-radius:0.75rem;">
+              <!-- Simulated SMS Toast -->
+              <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:0.5rem; padding:0.5rem 0.75rem; margin-bottom:0.65rem; font-size:0.72rem; color:#1e3a8a;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.15rem;">
+                  <strong style="color:#1d4ed8;">💬 Incoming SMS Preview</strong>
+                  <span style="font-size:0.65rem; color:#3b82f6;">Just now</span>
+                </div>
+                <p style="margin:0 0 0.35rem 0; font-weight:500;">
+                  TaskStream OTP is <strong id="inline-simulated-otp" style="font-size:0.85rem; letter-spacing:0.08em; color:#1d4ed8; background:#dbeafe; padding:0.05rem 0.3rem; border-radius:0.2rem;">123456</strong>. Valid for 5 minutes.
+                </p>
+                <button type="button" onclick="autofillInlineOtp()" style="width:100%; padding:0.25rem; border-radius:0.4rem; background:#2563eb; color:#fff; border:none; font-size:0.7rem; font-weight:700; cursor:pointer;">
+                  ⚡ Autofill OTP Code
+                </button>
+              </div>
+
+              <div id="inline-otp-error" style="display:none; background:#fef2f2; border:1px solid #fecaca; color:#dc2626; font-size:0.72rem; font-weight:600; padding:0.4rem 0.6rem; border-radius:0.4rem; margin-bottom:0.5rem;"></div>
+
+              <div style="display:flex; gap:0.5rem; align-items:center;">
+                <input type="text" id="inline-otp-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" style="flex:1; height:2.4rem; text-align:center; font-family:monospace; font-size:1.1rem; font-weight:800; letter-spacing:0.2em; border:1.5px solid var(--slate-300); border-radius:0.5rem; outline:none; box-sizing:border-box;">
+                <button type="button" id="inline-verify-btn" onclick="handleVerifyInlineOtp()" style="height:2.4rem; padding:0 0.85rem; border-radius:0.5rem; border:none; background:#059669; color:#fff; font-size:0.78rem; font-weight:700; cursor:pointer; white-space:nowrap;">
+                  Verify OTP
+                </button>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.5rem; font-size:0.7rem; color:var(--slate-500);">
+                <span>Code sent to +91 <span id="inline-target-phone"></span></span>
+                <button type="button" id="inline-resend-btn" onclick="handleSendInlineOtp()" disabled style="border:none; background:transparent; color:var(--slate-400); cursor:not-allowed; font-weight:700;">
+                  Resend in 30s
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- 3. Password -->

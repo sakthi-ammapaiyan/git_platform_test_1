@@ -1,9 +1,10 @@
 {
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   },
   "hosting": {
-    "public": ".",
+    "public": "frontend/dist",
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -11,24 +12,8 @@
     ],
     "rewrites": [
       {
-        "source": "/customer-care",
-        "destination": "/pages/customer-care.html"
-      },
-      {
-        "source": "/login",
-        "destination": "/pages/login.html"
-      },
-      {
-        "source": "/customer",
-        "destination": "/pages/customer.html"
-      },
-      {
-        "source": "/worker",
-        "destination": "/pages/worker.html"
-      },
-      {
-        "source": "/admin",
-        "destination": "/pages/admin.html"
+        "source": "**",
+        "destination": "/index.html"
       }
     ]
   },
@@ -43,5 +28,23 @@
         "firebase-debug.*.log"
       ]
     }
-  ]
+  ],
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    }
+  }
 }

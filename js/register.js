@@ -239,87 +239,77 @@ function clearError() {
   el.style.display = 'none';
 }
 
-// OTP State for Registration
-var pendingRegData = null;
-var regOtpTimerInterval = null;
-var currentGeneratedOtp = '123456';
+// Inline Mobile OTP Verification State
+var isInlineMobileVerified = false;
+var inlineOtpTimer = null;
+var currentInlineOtp = '123456';
 
-window.closeRegOtpModal = function () {
-  var modal = document.getElementById('reg-otp-modal');
-  if (modal) modal.style.display = 'none';
-  if (regOtpTimerInterval) clearInterval(regOtpTimerInterval);
-  var submitBtn = document.getElementById('reg-submit-btn');
-  if (submitBtn) {
-    submitBtn.disabled = false;
-    submitBtn.textContent = (regRole === 'worker') ? 'Register as Service Worker →' : 'Register as Customer →';
+window.handleSendInlineOtp = async function () {
+  clearError();
+  hideError('mobile-error');
+  var errEl = document.getElementById('inline-otp-error');
+  if (errEl) errEl.style.display = 'none';
+
+  var mobileVal = document.getElementById('reg-mobile').value.trim();
+  if (!mobileVal || mobileVal.length !== 10) {
+    showFieldError('mobile-error', 'Please enter your 10-digit mobile number before sending OTP.');
+    return;
   }
-  isSubmitting = false;
+
+  var sendBtn = document.getElementById('reg-send-otp-btn');
+  if (sendBtn) {
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending...';
+  }
+
+  try {
+    var res = await sendOtp(mobileVal, 'register');
+    currentInlineOtp = res.otp || '123456';
+
+    var simEl = document.getElementById('inline-simulated-otp');
+    if (simEl) simEl.textContent = currentInlineOtp;
+
+    var phoneEl = document.getElementById('inline-target-phone');
+    if (phoneEl) phoneEl.textContent = mobileVal;
+
+    var box = document.getElementById('inline-otp-box');
+    if (box) box.style.display = 'block';
+
+    var input = document.getElementById('inline-otp-input');
+    if (input) {
+      input.value = '';
+      setTimeout(function () { input.focus(); }, 100);
+    }
+
+    startInlineOtpTimer(30);
+
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Resend';
+    }
+  } catch (err) {
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send OTP';
+    }
+    showError(err.message || 'Failed to send OTP.');
+  }
 };
 
-window.autofillRegOtp = function () {
-  var input = document.getElementById('reg-otp-input');
+window.autofillInlineOtp = function () {
+  var input = document.getElementById('inline-otp-input');
   if (input) {
-    input.value = currentGeneratedOtp;
+    input.value = currentInlineOtp;
     input.focus();
   }
 };
 
-window.resendRegOtp = async function () {
-  if (!pendingRegData) return;
-  var errEl = document.getElementById('reg-otp-error');
-  if (errEl) errEl.style.display = 'none';
-
-  try {
-    var res = await sendOtp(pendingRegData.mobile, 'register');
-    if (res.success) {
-      currentGeneratedOtp = res.otp || '123456';
-      var simCodeEl = document.getElementById('reg-simulated-otp-code');
-      if (simCodeEl) simCodeEl.textContent = currentGeneratedOtp;
-      startRegOtpCountdown(30);
-    } else {
-      if (errEl) {
-        errEl.textContent = res.message || 'Failed to resend OTP.';
-        errEl.style.display = 'block';
-      }
-    }
-  } catch (e) {
-    if (errEl) {
-      errEl.textContent = 'Failed to resend OTP.';
-      errEl.style.display = 'block';
-    }
-  }
-};
-
-function startRegOtpCountdown(seconds) {
-  if (regOtpTimerInterval) clearInterval(regOtpTimerInterval);
-  var resendBtn = document.getElementById('reg-otp-resend-btn');
-  if (!resendBtn) return;
-
-  var count = seconds;
-  resendBtn.disabled = true;
-  resendBtn.style.color = 'var(--slate-400)';
-  resendBtn.style.cursor = 'not-allowed';
-  resendBtn.textContent = 'Resend in ' + count + 's';
-
-  regOtpTimerInterval = setInterval(function () {
-    count--;
-    if (count > 0) {
-      resendBtn.textContent = 'Resend in ' + count + 's';
-    } else {
-      clearInterval(regOtpTimerInterval);
-      resendBtn.disabled = false;
-      resendBtn.style.color = 'var(--brand, #2563eb)';
-      resendBtn.style.cursor = 'pointer';
-      resendBtn.textContent = '🔄 Resend OTP';
-    }
-  }, 1000);
-}
-
-window.submitVerifyRegOtp = async function () {
-  var input = document.getElementById('reg-otp-input');
+window.handleVerifyInlineOtp = async function () {
+  var mobileVal = document.getElementById('reg-mobile').value.trim();
+  var input = document.getElementById('inline-otp-input');
   var otpVal = input ? input.value.trim() : '';
-  var errEl = document.getElementById('reg-otp-error');
-  var verifyBtn = document.getElementById('reg-otp-verify-btn');
+  var errEl = document.getElementById('inline-otp-error');
+  var verifyBtn = document.getElementById('inline-verify-btn');
 
   if (errEl) errEl.style.display = 'none';
 
@@ -333,54 +323,81 @@ window.submitVerifyRegOtp = async function () {
 
   if (verifyBtn) {
     verifyBtn.disabled = true;
-    verifyBtn.textContent = 'Verifying OTP & Registering...';
+    verifyBtn.textContent = 'Verifying...';
   }
 
   try {
-    var ver = await verifyOtp(pendingRegData.mobile, otpVal);
+    var ver = await verifyOtp(mobileVal, otpVal);
     if (!ver.success) {
       if (errEl) {
-        errEl.textContent = ver.message || 'Invalid OTP code.';
+        errEl.textContent = ver.message || 'Invalid or expired OTP.';
         errEl.style.display = 'block';
       }
       if (verifyBtn) {
         verifyBtn.disabled = false;
-        verifyBtn.textContent = 'Verify & Complete Registration →';
+        verifyBtn.textContent = 'Verify OTP';
       }
       return;
     }
 
-    // OTP Verified! Finalize registration
-    var skillsToSave = (regRole === 'worker') ? [pendingRegData.skill] : [];
-    await registerUser(regRole, pendingRegData.name, pendingRegData.mobile, pendingRegData.password, skillsToSave);
+    // Successfully verified!
+    isInlineMobileVerified = true;
+    var box = document.getElementById('inline-otp-box');
+    if (box) box.style.display = 'none';
 
-    // Close OTP modal and show success banner
-    closeRegOtpModal();
-    document.getElementById('register-form').style.display = 'none';
-    var successEl = document.getElementById('auth-success');
-    var successLoginBtn = document.getElementById('success-login-btn');
-    var targetLoginUrl = 'login.html?role=' + regRole + '&registered=true&mobile=' + encodeURIComponent(pendingRegData.mobile);
+    var badge = document.getElementById('mobile-verified-badge');
+    if (badge) badge.style.display = 'inline-block';
 
-    if (successLoginBtn) successLoginBtn.href = targetLoginUrl;
-    if (successEl) successEl.style.display = 'block';
+    var sendBtn = document.getElementById('reg-send-otp-btn');
+    if (sendBtn) {
+      sendBtn.textContent = '✓ Verified';
+      sendBtn.disabled = true;
+      sendBtn.style.background = '#059669';
+    }
 
-    setTimeout(function () {
-      window.location.href = targetLoginUrl;
-    }, 1500);
+    var submitBtn = document.getElementById('reg-submit-btn');
+    if (submitBtn) {
+      submitBtn.textContent = 'Complete Registration & Go to Login →';
+    }
 
-  } catch (err) {
+  } catch (e) {
     if (verifyBtn) {
       verifyBtn.disabled = false;
-      verifyBtn.textContent = 'Verify & Complete Registration →';
+      verifyBtn.textContent = 'Verify OTP';
     }
     if (errEl) {
-      errEl.textContent = err.message || 'Verification failed. Please try again.';
+      errEl.textContent = 'Verification error. Please try again.';
       errEl.style.display = 'block';
     }
   }
 };
 
-// Form Submission Event: Triggers Step 1 (Send OTP)
+function startInlineOtpTimer(seconds) {
+  if (inlineOtpTimer) clearInterval(inlineOtpTimer);
+  var resendBtn = document.getElementById('inline-resend-btn');
+  if (!resendBtn) return;
+
+  var count = seconds;
+  resendBtn.disabled = true;
+  resendBtn.style.color = 'var(--slate-400)';
+  resendBtn.style.cursor = 'not-allowed';
+  resendBtn.textContent = 'Resend in ' + count + 's';
+
+  inlineOtpTimer = setInterval(function () {
+    count--;
+    if (count > 0) {
+      resendBtn.textContent = 'Resend in ' + count + 's';
+    } else {
+      clearInterval(inlineOtpTimer);
+      resendBtn.disabled = false;
+      resendBtn.style.color = 'var(--brand, #2563eb)';
+      resendBtn.style.cursor = 'pointer';
+      resendBtn.textContent = '🔄 Resend OTP';
+    }
+  }, 1000);
+}
+
+// Form Submission Event
 document.getElementById('register-form').addEventListener('submit', async function (e) {
   e.preventDefault();
   if (isSubmitting) return;
@@ -395,16 +412,22 @@ document.getElementById('register-form').addEventListener('submit', async functi
   hideError('pw-error');
   hideError('skills-error');
 
-  // Strict required fields validation
   var hasError = false;
-
-  if (!nameVal || nameVal.length < 2) {
-    showFieldError('name-error', 'Please enter your full name (minimum 2 letters).');
-    hasError = true;
-  }
 
   if (!mobileVal || mobileVal.length !== 10) {
     showFieldError('mobile-error', 'Please enter a valid 10-digit mobile number.');
+    hasError = true;
+  }
+
+  // Enforce Mobile OTP Verification first!
+  if (!isInlineMobileVerified) {
+    showError('⚠️ Please verify your mobile number with OTP first. Tap "Send OTP" to continue.');
+    handleSendInlineOtp();
+    return;
+  }
+
+  if (!nameVal || nameVal.length < 2) {
+    showFieldError('name-error', 'Please enter your full name (minimum 2 letters).');
     hasError = true;
   }
 
@@ -420,50 +443,33 @@ document.getElementById('register-form').addEventListener('submit', async functi
 
   if (hasError) return;
 
-  // Check if mobile is already registered
-  if (isMobileRegistered(mobileVal)) {
-    showError('Mobile number +91 ' + mobileVal + ' is already registered. Please go to Login.');
-    return;
-  }
-
   isSubmitting = true;
   var submitBtn = document.getElementById('reg-submit-btn');
   submitBtn.disabled = true;
-  submitBtn.textContent = 'Sending Verification OTP...';
+  submitBtn.textContent = 'Completing Registration & Opening Login...';
 
   try {
-    pendingRegData = {
-      name: nameVal,
-      mobile: mobileVal,
-      password: pwVal,
-      skill: selectedSkill
-    };
+    var skillsToSave = (regRole === 'worker') ? [selectedSkill] : [];
+    await registerUser(regRole, nameVal, mobileVal, pwVal, skillsToSave);
 
-    var otpRes = await sendOtp(mobileVal, 'register');
-    currentGeneratedOtp = otpRes.otp || '123456';
+    // Hide form & show success banner
+    document.getElementById('register-form').style.display = 'none';
+    var successEl = document.getElementById('auth-success');
+    var successLoginBtn = document.getElementById('success-login-btn');
+    var targetLoginUrl = 'login.html?role=' + regRole + '&registered=true&mobile=' + encodeURIComponent(mobileVal);
 
-    // Populate and open OTP modal
-    var targetMobileEl = document.getElementById('reg-otp-target-mobile');
-    if (targetMobileEl) targetMobileEl.textContent = '+91 ' + mobileVal;
+    if (successLoginBtn) successLoginBtn.href = targetLoginUrl;
+    if (successEl) successEl.style.display = 'block';
 
-    var simCodeEl = document.getElementById('reg-simulated-otp-code');
-    if (simCodeEl) simCodeEl.textContent = currentGeneratedOtp;
-
-    var otpInput = document.getElementById('reg-otp-input');
-    if (otpInput) {
-      otpInput.value = '';
-      setTimeout(function () { otpInput.focus(); }, 100);
-    }
-
-    var modal = document.getElementById('reg-otp-modal');
-    if (modal) modal.style.display = 'flex';
-
-    startRegOtpCountdown(30);
+    // Direct redirection to Login Page
+    setTimeout(function () {
+      window.location.href = targetLoginUrl;
+    }, 1200);
 
   } catch (err) {
     isSubmitting = false;
     submitBtn.disabled = false;
-    submitBtn.textContent = (regRole === 'worker') ? 'Register as Service Worker →' : 'Register as Customer →';
-    showError(err.message || 'Failed to send verification OTP.');
+    submitBtn.textContent = 'Complete Registration & Go to Login →';
+    showError(err.message || 'Registration failed. Please try again.');
   }
 });

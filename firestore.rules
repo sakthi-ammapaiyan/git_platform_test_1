@@ -1,50 +1,128 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (matches request.auth.uid)
+// Fields:
+//   - uid: string (required, immutable, must match auth UID)
+//   - fullName: string (required, 2-100 characters)
+//   - phoneNumber: string (required, E.164 phone format, immutable)
+//   - phoneVerified: bool (required, set only via phone auth provider)
+//   - email: string | null (optional)
+//   - role: string (required, 'customer' | 'worker', cannot be 'admin' upon public signup)
+//   - accountStatus: string (required, 'active' | 'pending' | 'suspended')
+//   - workerVerificationStatus: string (required, 'not_required' | 'pending' | 'approved' | 'rejected')
+//   - skills: list (optional, strings)
+//   - createdAt: timestamp | string (required)
+//   - updatedAt: timestamp | string (required)
+//
+// Collection: audit_logs
+// Document ID: auto-generated
+// Access: Admin only, writes via Cloud Functions or Server
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
+    // -------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Healthcheck collection for checking connectivity
-    match /_healthcheck/{docId} {
-      allow read, write: if true;
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
     }
 
-    // Users Collection
+    function isPhoneAuthenticated() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider == 'phone';
+    }
+
+    // -------------------------------------------------------------
+    // Validator Functions
+    // -------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.uid == userId
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.phoneNumber is string
+        && data.phoneNumber.size() >= 10
+        && data.phoneVerified == true
+        && (data.role == 'customer' || data.role == 'worker') // Never allow public self-assignment of 'admin'
+        && (data.accountStatus == 'active' || data.accountStatus == 'pending')
+        && (data.workerVerificationStatus == 'not_required' || data.workerVerificationStatus == 'pending'); // Workers cannot self-approve
+    }
+
+    function isValidUserProfileUpdate(incoming, existing) {
+      return incoming.uid == existing.uid
+        && incoming.phoneNumber == existing.phoneNumber
+        && incoming.role == existing.role // Role is immutable from client
+        && (isAdmin() || incoming.accountStatus == existing.accountStatus) // Only admin can change accountStatus
+        && (isAdmin() || incoming.workerVerificationStatus == existing.workerVerificationStatus); // Only admin can approve worker
+    }
+
+    // -------------------------------------------------------------
+    // Users Collection Rules
+    // -------------------------------------------------------------
     match /users/{userId} {
-      allow read, write: if true; // Allowed for demo & client SDK authentication sync
+      // User can read their own profile, admins can read all profiles
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Create: User can only create their own profile with matching UID & verified phone
+      allow create: if isOwner(userId)
+        && isPhoneAuthenticated()
+        && isValidUserProfile(request.resource.data, userId);
+
+      // Update: User can update non-privileged fields; admins can update status/verification
+      allow update: if (isOwner(userId) && isValidUserProfileUpdate(request.resource.data, resource.data))
+        || isAdmin();
+
+      // Delete: Only system administrators can delete accounts
+      allow delete: if isAdmin();
     }
 
-    // Workers Collection
-    match /workers/{workerId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+    // -------------------------------------------------------------
+    // Audit Logs Collection Rules
+    // -------------------------------------------------------------
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
     }
 
-    // Bookings Collection
+    // -------------------------------------------------------------
+    // Bookings Collection Rules (Role-Protected)
+    // -------------------------------------------------------------
     match /bookings/{bookingId} {
-      allow read, create, update, delete: if true; // Enabled for marketplace client synchronization
+      allow read: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid
+        || resource.data.workerId == request.auth.uid
+        || isAdmin()
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.customerId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid
+        || resource.data.workerId == request.auth.uid
+        || isAdmin()
+      );
+      allow delete: if isAdmin();
     }
 
-    // Payments Collection
-    match /payments/{paymentId} {
-      allow read, create, update: if true;
-    }
-
-    // Ratings & Feedback Collection
-    match /ratings/{ratingId} {
-      allow read, create, update: if true;
-    }
-
-    // Customer Care Tickets
-    match /customer_care_tickets/{ticketId} {
-      allow read, create, update: if true;
+    // -------------------------------------------------------------
+    // Default Deny
+    // -------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

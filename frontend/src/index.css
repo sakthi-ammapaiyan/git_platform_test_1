@@ -54,6 +54,14 @@ textarea:focus-visible {
 }
 
 /* Glassmorphism & UI Card Utilities */
+.bg-peacock-flowers {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(15, 23, 42, 0.35) 100%), url('/images/peacock-flowers-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
 .glass-panel {
   background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(16px);

@@ -210,9 +210,12 @@ function closeSkillSelector() {
   if (modal) modal.style.display = 'none';
 }
 
-document.getElementById('skill-selector-modal').addEventListener('click', function (e) {
-  if (e.target === this) closeSkillSelector();
-});
+var skillModalEl = document.getElementById('skill-selector-modal');
+if (skillModalEl) {
+  skillModalEl.addEventListener('click', function (e) {
+    if (e.target === this) closeSkillSelector();
+  });
+}
 
 function renderSkillSelectorGrid() {
   var grid = document.getElementById('skill-selector-grid');
@@ -250,14 +253,50 @@ function confirmSelectedSkill() {
 
 // ---- Interactive Calendar logic ----
 var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var isYearPickerOpen = false;
+
+window.toggleYearPicker = function (e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  isYearPickerOpen = !isYearPickerOpen;
+  renderCalendar();
+};
+
+window.selectCalendarYear = function (year) {
+  calendarYear = Number(year);
+  isYearPickerOpen = false;
+  renderCalendar();
+};
 
 function renderCalendar() {
   var monthYearEl = document.getElementById('calendar-month-year');
-  var gridEl = document.getElementById('calendar-days-grid');
-  if (!monthYearEl || !gridEl) return;
+  var daysGridEl = document.getElementById('calendar-days-grid');
+  var daysViewEl = document.getElementById('calendar-days-view');
+  var yearsViewEl = document.getElementById('calendar-years-view');
+  var prevBtn = document.getElementById('calendar-prev-btn');
+  var nextBtn = document.getElementById('calendar-next-btn');
+  if (!monthYearEl) return;
 
-  monthYearEl.textContent = MONTH_NAMES[calendarMonth] + ' ' + calendarYear;
-  gridEl.innerHTML = '';
+  // Header Title with Clickable Year Button
+  monthYearEl.innerHTML =
+    '<span id="calendar-month-label" class="calendar-month-label">' + MONTH_NAMES[calendarMonth] + '</span> ' +
+    '<button type="button" id="calendar-year-btn" class="calendar-year-btn' + (isYearPickerOpen ? ' active' : '') + '" onclick="toggleYearPicker(event)" title="Touch to view all years">' +
+      '<span id="calendar-year-text">' + calendarYear + '</span>' +
+      '<span class="year-caret">' + (isYearPickerOpen ? '▴' : '▾') + '</span>' +
+    '</button>';
+
+  if (isYearPickerOpen) {
+    if (daysViewEl) daysViewEl.style.display = 'none';
+    if (yearsViewEl) yearsViewEl.style.display = 'block';
+    renderCalendarYearGrid();
+    return;
+  }
+
+  // Days View
+  if (daysViewEl) daysViewEl.style.display = 'block';
+  if (yearsViewEl) yearsViewEl.style.display = 'none';
+
+  if (!daysGridEl) return;
+  daysGridEl.innerHTML = '';
 
   var firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
   var totalDays = new Date(calendarYear, calendarMonth + 1, 0).getDate();
@@ -265,11 +304,15 @@ function renderCalendar() {
   // Empty leading cells
   for (var i = 0; i < firstDay; i++) {
     var emptyCell = document.createElement('div');
-    gridEl.appendChild(emptyCell);
+    daysGridEl.appendChild(emptyCell);
   }
 
-  var today = new Date();
   var formattedMonth = String(calendarMonth + 1).padStart(2, '0');
+
+  // Clamp selected date if month has fewer days (e.g. Feb)
+  if (selectedDateDay > totalDays) {
+    selectedDateDay = totalDays;
+  }
 
   for (var day = 1; day <= totalDays; day++) {
     var cell = document.createElement('button');
@@ -287,20 +330,72 @@ function renderCalendar() {
     (function (dNum, dStr) {
       cell.addEventListener('click', function () {
         selectedDateDay = dNum;
-        document.getElementById('book-date').value = dStr;
+        var dateInp = document.getElementById('book-date');
+        if (dateInp) dateInp.value = dStr;
         renderCalendar();
       });
     })(day, cellDateStr);
 
-    gridEl.appendChild(cell);
+    daysGridEl.appendChild(cell);
   }
 
   // Set default date value in book-date input
   var defaultFormattedDay = String(selectedDateDay).padStart(2, '0');
-  document.getElementById('book-date').value = calendarYear + '-' + formattedMonth + '-' + defaultFormattedDay;
+  var dateInp = document.getElementById('book-date');
+  if (dateInp) {
+    dateInp.value = calendarYear + '-' + formattedMonth + '-' + defaultFormattedDay;
+  }
+}
+
+function renderCalendarYearGrid() {
+  var grid = document.getElementById('calendar-years-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  // Render comprehensive list of all years: 1950 to 2050 (101 years!)
+  var startYear = 1950;
+  var endYear = 2050;
+  var currentAnchorYear = 2026;
+  var targetSelectedChip = null;
+
+  for (var y = startYear; y <= endYear; y++) {
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'year-chip' + (y === calendarYear ? ' selected' : '') + (y === currentAnchorYear ? ' current-year' : '');
+    chip.textContent = y;
+    chip.setAttribute('data-year', y);
+    chip.title = (y === 2026) ? 'Platform Year (2026)' : 'Select ' + y;
+
+    if (y === calendarYear) {
+      targetSelectedChip = chip;
+    }
+
+    (function (yr) {
+      chip.addEventListener('click', function (e) {
+        e.stopPropagation();
+        selectCalendarYear(yr);
+      });
+    })(y);
+
+    grid.appendChild(chip);
+  }
+
+  // Auto-scroll to center on the selected year chip
+  if (targetSelectedChip) {
+    setTimeout(function () {
+      if (targetSelectedChip && targetSelectedChip.scrollIntoView) {
+        targetSelectedChip.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }, 40);
+  }
 }
 
 function prevMonth() {
+  if (isYearPickerOpen) {
+    calendarYear--;
+    renderCalendar();
+    return;
+  }
   calendarMonth--;
   if (calendarMonth < 0) {
     calendarMonth = 11;
@@ -310,6 +405,11 @@ function prevMonth() {
 }
 
 function nextMonth() {
+  if (isYearPickerOpen) {
+    calendarYear++;
+    renderCalendar();
+    return;
+  }
   calendarMonth++;
   if (calendarMonth > 11) {
     calendarMonth = 0;
@@ -459,13 +559,18 @@ function openBookingModal(skillKey) {
 }
 
 function closeBookingModal() {
-  document.getElementById('booking-modal').style.display = 'none';
+  var bModal = document.getElementById('booking-modal');
+  if (bModal) bModal.style.display = 'none';
   selectedWorker = null;
+  isYearPickerOpen = false;
 }
 
-document.getElementById('booking-modal').addEventListener('click', function (e) {
-  if (e.target === this) closeBookingModal();
-});
+var bModalEl = document.getElementById('booking-modal');
+if (bModalEl) {
+  bModalEl.addEventListener('click', function (e) {
+    if (e.target === this) closeBookingModal();
+  });
+}
 
 // ---- Toast Notification ----
 function showToast(message) {
@@ -659,9 +764,12 @@ function closePaymentModal() {
   currentPaymentTargetId = null;
 }
 
-document.getElementById('payment-modal').addEventListener('click', function (e) {
-  if (e.target === this) closePaymentModal();
-});
+var paymentModalEl = document.getElementById('payment-modal');
+if (paymentModalEl) {
+  paymentModalEl.addEventListener('click', function (e) {
+    if (e.target === this) closePaymentModal();
+  });
+}
 
 async function confirmPaymentTransaction() {
   if (!currentPaymentTargetId) return;
@@ -740,7 +848,7 @@ function closeRatingModal() {
 
 // Star picker inside modal
 (function setupModalStarPicker() {
-  document.addEventListener('DOMContentLoaded', function () {
+  function initPicker() {
     var picker = document.getElementById('modal-star-picker');
     if (!picker) return;
     var btns = picker.querySelectorAll('.star-btn');
@@ -759,25 +867,36 @@ function closeRatingModal() {
         });
       });
     });
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPicker);
+  } else {
+    initPicker();
+  }
 })();
 
-document.getElementById('modal-skip-btn').addEventListener('click', function () {
-  if (!currentRatingTargetBooking) return;
-  DBService.submitRating(currentRatingTargetBooking.bookingId || currentRatingTargetBooking.id, null, null, true);
-  showToast('Booking completed successfully.');
-  closeRatingModal();
-});
+var modalSkipBtnEl = document.getElementById('modal-skip-btn');
+if (modalSkipBtnEl) {
+  modalSkipBtnEl.addEventListener('click', function () {
+    if (!currentRatingTargetBooking) return;
+    DBService.submitRating(currentRatingTargetBooking.bookingId || currentRatingTargetBooking.id, null, null, true);
+    showToast('Booking completed successfully.');
+    closeRatingModal();
+  });
+}
 
-document.getElementById('modal-submit-btn').addEventListener('click', function () {
-  if (!currentRatingTargetBooking) return;
-  var textEl = document.getElementById('modal-feedback-text');
-  var feedbackText = textEl ? textEl.value.trim() : '';
+var modalSubmitBtnEl = document.getElementById('modal-submit-btn');
+if (modalSubmitBtnEl) {
+  modalSubmitBtnEl.addEventListener('click', function () {
+    if (!currentRatingTargetBooking) return;
+    var textEl = document.getElementById('modal-feedback-text');
+    var feedbackText = textEl ? textEl.value.trim() : '';
 
-  DBService.submitRating(currentRatingTargetBooking.bookingId || currentRatingTargetBooking.id, selectedModalRating, feedbackText, false);
-  showToast('✓ Thank you for your feedback!');
-  closeRatingModal();
-});
+    DBService.submitRating(currentRatingTargetBooking.bookingId || currentRatingTargetBooking.id, selectedModalRating, feedbackText, false);
+    showToast('✓ Thank you for your feedback!');
+    closeRatingModal();
+  });
+}
 
 // ---- Inline Skip & Submit Rating (for card views) ----
 function skipRating(bookingId) {
@@ -1110,9 +1229,12 @@ function closeReschedule() {
   rescheduleTarget = null;
 }
 
-document.getElementById('reschedule-modal').addEventListener('click', function (e) {
-  if (e.target === this) closeReschedule();
-});
+var reschedModalEl = document.getElementById('reschedule-modal');
+if (reschedModalEl) {
+  reschedModalEl.addEventListener('click', function (e) {
+    if (e.target === this) closeReschedule();
+  });
+}
 
 function renderRescheduleSlots() {
   var container = document.getElementById('reschedule-time-slots');

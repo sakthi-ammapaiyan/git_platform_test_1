@@ -16,14 +16,17 @@ export default function RegisterPage() {
   const [selectedSkills, setSelectedSkills] = useState([]);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [regSuccess, setRegSuccess] = useState(false);
 
   // OTP Verification States
-  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [isMobileVerified, setIsMobileVerified] = useState(false);
+  const [otpExpanded, setOtpExpanded] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [simulatedOtp, setSimulatedOtp] = useState('');
   const [otpTimer, setOtpTimer] = useState(30);
   const [canResend, setCanResend] = useState(false);
   const [otpError, setOtpError] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
 
   const { register, sendOtp, verifyOtp } = useAuth();
@@ -32,7 +35,7 @@ export default function RegisterPage() {
   // OTP Resend Countdown
   useEffect(() => {
     let interval = null;
-    if (showOtpModal && otpTimer > 0) {
+    if (otpExpanded && !isMobileVerified && otpTimer > 0) {
       interval = setInterval(() => {
         setOtpTimer((prev) => prev - 1);
       }, 1000);
@@ -40,7 +43,7 @@ export default function RegisterPage() {
       setCanResend(true);
     }
     return () => clearInterval(interval);
-  }, [showOtpModal, otpTimer]);
+  }, [otpExpanded, isMobileVerified, otpTimer]);
 
   const toggleSkill = (skill) => {
     if (selectedSkills.includes(skill)) {
@@ -50,31 +53,28 @@ export default function RegisterPage() {
     }
   };
 
-  // Step 1: Validate Form & Request OTP
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // Step 1: Send OTP to Mobile
+  const handleSendMobileOtp = async () => {
     setError('');
+    setOtpError('');
 
-    if (!name.trim()) return setError('Please enter your full name.');
-    if (mobile.length < 10) return setError('Please enter a valid 10-digit mobile number.');
-    if (password.length < 6) return setError('Password must be at least 6 characters.');
-    if (role === 'worker' && selectedSkills.length === 0) {
-      return setError('Please select 1 service option to continue.');
+    if (!mobile || mobile.length !== 10) {
+      setError('Please enter a valid 10-digit mobile number before requesting OTP.');
+      return;
     }
 
-    setSubmitting(true);
+    setSendingOtp(true);
     const otpRes = await sendOtp(mobile, 'register');
-    setSubmitting(false);
+    setSendingOtp(false);
 
     if (otpRes.success) {
       setSimulatedOtp(otpRes.otp || '123456');
       setOtpCode('');
-      setOtpError('');
       setOtpTimer(30);
       setCanResend(false);
-      setShowOtpModal(true);
+      setOtpExpanded(true);
     } else {
-      setError(otpRes.message || 'Failed to send verification OTP.');
+      setError(otpRes.message || 'Failed to send OTP.');
     }
   };
 
@@ -92,36 +92,67 @@ export default function RegisterPage() {
     }
   };
 
-  // Step 3: Verify OTP & Complete Registration
-  const handleVerifyOtpAndRegister = async (e) => {
-    e.preventDefault();
+  // Step 3: Verify Entered OTP
+  const handleVerifyOtp = async (e) => {
+    if (e) e.preventDefault();
     setOtpError('');
 
     if (!otpCode || otpCode.length < 6) {
-      setOtpError('Please enter the 6-digit OTP code sent to your mobile.');
+      setOtpError('Please enter the 6-digit OTP code.');
       return;
     }
 
     setVerifyingOtp(true);
     const verifyRes = await verifyOtp(mobile, otpCode);
-
-    if (!verifyRes.success) {
-      setVerifyingOtp(false);
-      setOtpError(verifyRes.message || 'Invalid or expired OTP.');
-      return;
-    }
-
-    // OTP verified successfully -> Complete user registration
-    const regRes = await register(name, mobile, password, role, selectedSkills, location);
     setVerifyingOtp(false);
 
+    if (verifyRes.success) {
+      setIsMobileVerified(true);
+      setOtpExpanded(false);
+      setOtpError('');
+    } else {
+      setOtpError(verifyRes.message || 'Invalid or expired OTP code.');
+    }
+  };
+
+  // Step 4: Final Submit (Register & Redirect to Login Page)
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!mobile || mobile.length < 10) {
+      return setError('Please enter a valid 10-digit mobile number.');
+    }
+
+    // Must verify mobile with OTP first
+    if (!isMobileVerified) {
+      if (!otpExpanded) {
+        handleSendMobileOtp();
+      }
+      return setError('⚠️ Please verify your mobile number with OTP before completing registration.');
+    }
+
+    if (!name.trim()) return setError('Please enter your full name.');
+    if (password.length < 6) return setError('Password must be at least 6 characters.');
+    if (role === 'worker' && selectedSkills.length === 0) {
+      return setError('Please select 1 service trade option to continue.');
+    }
+
+    setSubmitting(true);
+    const regRes = await register(name, mobile, password, role, selectedSkills, location);
+    setSubmitting(false);
+
     if (regRes.success) {
+      setRegSuccess(true);
       localStorage.setItem('taskstream_has_registered', 'true');
       localStorage.setItem('taskstream_last_registered_mobile', mobile);
-      setShowOtpModal(false);
-      navigate(`/login?role=${role}&registered=true&mobile=${mobile}`);
+      
+      // Automatically proceed to login page
+      setTimeout(() => {
+        navigate(`/login?role=${role}&registered=true&mobile=${mobile}`);
+      }, 1200);
     } else {
-      setOtpError(regRes.message || 'Registration failed after verification.');
+      setError(regRes.message || 'Registration failed.');
     }
   };
 
@@ -199,20 +230,137 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">Mobile Number *</label>
-            <div className="relative">
-              <Phone className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
-              <input
-                type="tel"
-                maxLength="10"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-                placeholder="10-digit Mobile Number"
-                className="input-field pl-10"
-                required
-              />
+          {/* Mobile Number & OTP Section */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-slate-700">Mobile Number *</label>
+              {isMobileVerified && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>Mobile Verified</span>
+                </span>
+              )}
             </div>
+
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Phone className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+                <input
+                  type="tel"
+                  maxLength="10"
+                  disabled={isMobileVerified}
+                  value={mobile}
+                  onChange={(e) => {
+                    setMobile(e.target.value.replace(/\D/g, ''));
+                    setIsMobileVerified(false);
+                    setOtpExpanded(false);
+                    setError('');
+                  }}
+                  placeholder="10-digit Mobile Number"
+                  className={`input-field pl-10 ${isMobileVerified ? 'bg-emerald-50/50 border-emerald-300 text-emerald-950 font-semibold' : ''}`}
+                  required
+                />
+              </div>
+
+              {!isMobileVerified ? (
+                <button
+                  type="button"
+                  disabled={sendingOtp || mobile.length !== 10}
+                  onClick={handleSendMobileOtp}
+                  className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs shrink-0 transition flex items-center gap-1.5 shadow-sm"
+                >
+                  {sendingOtp ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{otpExpanded ? 'Resend OTP' : 'Send OTP'}</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileVerified(false);
+                    setOtpExpanded(false);
+                  }}
+                  className="px-2.5 py-2 rounded-xl text-slate-500 hover:text-slate-800 text-[11px] font-semibold border border-slate-200"
+                >
+                  Change
+                </button>
+              )}
+            </div>
+
+            {/* Inline OTP Verification Panel */}
+            {otpExpanded && !isMobileVerified && (
+              <div className="p-4 rounded-2xl bg-slate-50 border border-blue-200 space-y-3 animate-in fade-in zoom-in-95 duration-200">
+                {/* Simulated SMS card */}
+                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-blue-800">
+                    <span className="flex items-center gap-1">
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>SMS Received</span>
+                    </span>
+                    <span className="text-[10px] text-blue-600 font-mono">Just now</span>
+                  </div>
+                  <p className="text-blue-950 text-xs">
+                    TaskStream code: <strong className="font-mono text-blue-700 tracking-wider text-sm">{simulatedOtp}</strong>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setOtpCode(simulatedOtp)}
+                    className="w-full py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[11px] transition"
+                  >
+                    ⚡ Autofill OTP: {simulatedOtp}
+                  </button>
+                </div>
+
+                {otpError && (
+                  <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{otpError}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength="6"
+                    inputMode="numeric"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Enter 6-digit OTP"
+                    className="input-field text-center font-mono font-bold tracking-widest text-base"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    disabled={verifyingOtp || otpCode.length !== 6}
+                    onClick={handleVerifyOtp}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition shrink-0 flex items-center gap-1"
+                  >
+                    {verifyingOtp ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                    <span>Verify OTP</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                  <span>Code sent to +91 {mobile}</span>
+                  <button
+                    type="button"
+                    disabled={!canResend}
+                    onClick={handleResendOtp}
+                    className={`font-bold ${canResend ? 'text-blue-600 hover:underline' : 'text-slate-400'}`}
+                  >
+                    {canResend ? 'Resend OTP' : `Resend in ${otpTimer}s`}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
@@ -271,13 +419,42 @@ export default function RegisterPage() {
             </div>
           )}
 
+          {/* Success Notification */}
+          {regSuccess && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Registration verified! Forwarding to Login page...</span>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={submitting}
-            className={`btn-primary w-full py-3 mt-2 flex items-center justify-center gap-2 ${role === 'worker' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+            disabled={submitting || regSuccess}
+            className={`btn-primary w-full py-3.5 mt-2 flex items-center justify-center gap-2 text-sm font-bold shadow-md ${
+              role === 'worker' ? 'bg-emerald-600 hover:bg-emerald-700' : ''
+            }`}
           >
-            <ShieldCheck className="w-4 h-4" />
-            <span>{submitting ? 'Sending OTP...' : `Verify Mobile & Register (${role.toUpperCase()})`}</span>
+            {submitting ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>Registering on Platform...</span>
+              </>
+            ) : regSuccess ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-white" />
+                <span>Account Registered! Opening Login Page →</span>
+              </>
+            ) : isMobileVerified ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-emerald-200" />
+                <span>Complete Registration & Go to Login →</span>
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="w-4 h-4" />
+                <span>Verify OTP & Register ({role.toUpperCase()}) →</span>
+              </>
+            )}
           </button>
         </form>
 
@@ -290,118 +467,6 @@ export default function RegisterPage() {
           </p>
         </div>
       </div>
-
-      {/* OTP Verification Modal */}
-      {showOtpModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-sm rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200 relative">
-            <button
-              type="button"
-              onClick={() => setShowOtpModal(false)}
-              className="absolute right-4 top-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="text-center space-y-1.5 pt-1">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto border border-blue-100 shadow-sm">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-extrabold text-slate-900">Verify Mobile OTP</h3>
-              <p className="text-xs text-slate-500">
-                Enter the 6-digit verification code sent to <strong className="text-slate-700">+91 {mobile}</strong>
-              </p>
-            </div>
-
-            {/* Simulated SMS Toast / Preview */}
-            <div className="p-3 rounded-2xl bg-blue-50/80 border border-blue-200 text-blue-900 text-xs space-y-1.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 font-bold text-blue-800 text-[11px]">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Incoming SMS Preview</span>
-                </div>
-                <span className="text-[10px] text-blue-600 font-mono">Just now</span>
-              </div>
-              <p className="text-blue-950 font-medium">
-                Your TaskStream verification code is <strong className="font-mono text-blue-700 text-sm tracking-wider">{simulatedOtp}</strong>. Valid for 5 minutes.
-              </p>
-              <button
-                type="button"
-                onClick={() => setOtpCode(simulatedOtp)}
-                className="w-full mt-1 py-1 px-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-[11px] transition flex items-center justify-center gap-1"
-              >
-                ⚡ Autofill OTP: {simulatedOtp}
-              </button>
-            </div>
-
-            {otpError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{otpError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleVerifyOtpAndRegister} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1 text-center">
-                  6-Digit Verification Code
-                </label>
-                <input
-                  type="text"
-                  maxLength="6"
-                  inputMode="numeric"
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="• • • • • •"
-                  className="w-full text-center tracking-[0.5em] text-2xl font-mono font-bold py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50"
-                  autoFocus
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={verifyingOtp || otpCode.length !== 6}
-                className="btn-primary w-full py-3 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {verifyingOtp ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Verifying OTP...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Verify & Complete Registration</span>
-                  </>
-                )}
-              </button>
-            </form>
-
-            <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
-              <button
-                type="button"
-                onClick={() => setShowOtpModal(false)}
-                className="text-slate-500 hover:text-slate-800 font-semibold"
-              >
-                ← Edit Mobile
-              </button>
-
-              <button
-                type="button"
-                disabled={!canResend}
-                onClick={handleResendOtp}
-                className={`font-bold flex items-center gap-1 ${
-                  canResend ? 'text-blue-600 hover:underline cursor-pointer' : 'text-slate-400 cursor-not-allowed'
-                }`}
-              >
-                <RefreshCw className={`w-3 h-3 ${!canResend ? 'opacity-50' : ''}`} />
-                <span>{canResend ? 'Resend OTP' : `Resend in ${otpTimer}s`}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
