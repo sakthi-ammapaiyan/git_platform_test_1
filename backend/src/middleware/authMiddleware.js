@@ -2,6 +2,16 @@ const jwt = require('jsonwebtoken');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_taskstream_2026';
 
+// Shared blacklist store
+const revokedTokens = new Set();
+
+/**
+ * Revoke a token explicitly
+ */
+const revokeToken = (token) => {
+  if (token) revokedTokens.add(token);
+};
+
 /**
  * Authenticate incoming requests using Bearer JWT Token
  */
@@ -16,12 +26,19 @@ const authenticateToken = (req, res, next) => {
     });
   }
 
+  if (revokedTokens.has(token)) {
+    return res.status(401).json({
+      success: false,
+      message: 'This session has been revoked. Please log in again.'
+    });
+  }
+
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     req.user = decoded;
     next();
   } catch (err) {
-    return res.status(403).json({
+    return res.status(401).json({
       success: false,
       message: 'Invalid or expired token. Access denied.'
     });
@@ -30,7 +47,7 @@ const authenticateToken = (req, res, next) => {
 
 /**
  * Role-Based Access Control Middleware Generator
- * @param  {...string} roles Allowed roles (e.g. 'customer', 'worker', 'admin')
+ * @param  {...string} roles Allowed roles (e.g. 'customer', 'worker', 'admin', 'helpline')
  */
 const authorizeRoles = (...roles) => {
   return (req, res, next) => {
@@ -41,7 +58,7 @@ const authorizeRoles = (...roles) => {
     if (!roles.includes(req.user.role)) {
       return res.status(403).json({
         success: false,
-        message: `Forbidden: Requires one of [${roles.join(', ')}] permissions.`
+        message: `Forbidden: Requires one of [${roles.join(', ')}] permissions. Current role: ${req.user.role}.`
       });
     }
 
@@ -51,5 +68,6 @@ const authorizeRoles = (...roles) => {
 
 module.exports = {
   authenticateToken,
-  authorizeRoles
+  authorizeRoles,
+  revokeToken
 };

@@ -3,49 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login — TaskStream</title>
-  <meta name="description" content="Sign in to TaskStream as a customer, worker or admin.">
-  <meta property="og:title" content="Login — TaskStream">
-  <meta property="og:description" content="Access your TaskStream account.">
+  <title>Login — Sakthi Seva</title>
+  <meta name="description" content="Sign in to Sakthi Seva as a customer, worker or admin.">
+  <meta property="og:title" content="Login — Sakthi Seva">
+  <meta property="og:description" content="Access your Sakthi Seva account.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.png" type="image/png">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
 
-  <!-- =========================================================
-       STRICT REGISTRATION GATE:
-       "First register, then only login. If in case does not register,
-       do NOT open the login page."
-       ========================================================= -->
-  <script>
-    (function enforceRegistrationGatekeeper() {
-      try {
-        var params = new URLSearchParams(window.location.search);
-        var isRegisteredRedirect = params.get('registered') === 'true';
-        var hasRegistered = localStorage.getItem('taskstream_has_registered') === 'true';
-        var adminDirect = (params.get('role') === 'admin' && params.get('admin_access') === 'true');
-        var registeredUsers = [];
-        try {
-          registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
-        } catch (e) {}
-
-        // If not registered: STRICTLY DO NOT OPEN LOGIN PAGE!
-        if (!isRegisteredRedirect && !hasRegistered && !adminDirect && registeredUsers.length === 0) {
-          var targetRole = params.get('role') || 'customer';
-          // Immediately replace location to register page with warning
-          window.location.replace('register.html?role=' + encodeURIComponent(targetRole) + '&must_register=true');
-        }
-      } catch (err) {
-        console.error('Registration gate error:', err);
-      }
-    })();
-  </script>
-
   <style>
-    /* Prevent flash of login form before gate verification */
     #login-card-container {
-      display: none;
+      display: block;
     }
     #gate-denied-box {
       display: none;
@@ -138,11 +108,11 @@
   </style>
 </head>
 <body>
-  <div class="min-h-screen bg-surface font-sans text-slate-900" style="display:flex; align-items:center; justify-content:center; padding:1.5rem 1.5rem 3rem;">
-    <div style="width:100%; max-width:25rem;">
+  <div class="min-h-screen bg-peacock-flowers font-sans text-slate-900" style="display:flex; align-items:center; justify-content:center; padding:1.5rem 1.5rem 3rem;">
+    <div style="width:100%; max-width:26rem;">
 
       <!-- LOCKED SCREEN: Shown if user has not registered -->
-      <div id="gate-denied-box" style="display:none; background:#fff; padding:2.25rem 2rem; border-radius:1.25rem; border:1.5px solid #fecaca; box-shadow:0 10px 25px -5px rgba(220,38,38,0.08); text-align:center;">
+      <div id="gate-denied-box" class="glass-panel-colorful" style="display:none; padding:2.25rem 2rem; border-radius:1.5rem; text-align:center;">
         <div style="font-size:3rem; margin-bottom:0.75rem;">🔒</div>
         <span style="display:inline-block; font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; background:#fee2e2; color:#991b1b; padding:0.25rem 0.65rem; border-radius:999px; margin-bottom:0.75rem;">
           Access Locked
@@ -162,15 +132,15 @@
 
       <!-- AUTHORIZED LOGIN CONTAINER: Only displayed once registration is verified -->
       <div id="login-card-container">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-          <a href="../index.html" style="font-size:0.875rem; font-weight:600; color:var(--slate-500); text-decoration:none; transition:color 150ms;">← Back to Home</a>
-          <a href="register.html" id="top-register-link" style="font-size:0.8125rem; font-weight:700; color:var(--brand, #2563eb); text-decoration:none;">Create Another Account →</a>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.875rem;">
+          <a href="../index.html" style="font-size:0.875rem; font-weight:700; color:#fff; background:rgba(15,23,42,0.65); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); padding:0.4rem 0.85rem; border-radius:0.6rem; text-decoration:none; transition:all 150ms; border:1px solid rgba(255,255,255,0.25); box-shadow:0 4px 12px rgba(0,0,0,0.15);">← Back to Home</a>
+          <a href="register.html" id="top-register-link" style="font-size:0.8125rem; font-weight:700; color:#fff; background:rgba(37,99,235,0.9); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); padding:0.4rem 0.85rem; border-radius:0.6rem; text-decoration:none; box-shadow:0 4px 12px rgba(37,99,235,0.35); border:1px solid rgba(255,255,255,0.25);">Create Another Account →</a>
         </div>
 
-        <div style="background:#fff; padding:2rem; border-radius:1.25rem; border:1px solid var(--slate-200); box-shadow:0 10px 25px -5px rgba(0,0,0,0.05);">
+        <div class="glass-panel-colorful" style="padding:2rem; border-radius:1.5rem;">
           
           <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1.25rem;">
-            <img src="../images/logo.png" alt="TaskStream logo" width="48" height="48" style="width:3rem; height:3rem; object-fit:contain;">
+            <img src="../images/logo.png" alt="Sakthi Seva logo" width="48" height="48" style="width:3rem; height:3rem; object-fit:contain;">
             <div>
               <h1 id="login-title" style="font-size:1.4rem; font-weight:800; color:var(--slate-900); margin:0;">Welcome Back</h1>
               <p id="login-sub" style="color:var(--slate-500); font-size:0.8125rem; margin:0.125rem 0 0 0;">Enter your registered details to login.</p>
@@ -229,7 +199,7 @@
             <div id="password-field-container">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
                 <label style="font-size:0.75rem; font-weight:600; color:var(--slate-600);" for="pw">Password *</label>
-                <a href="#" onclick="alert('For demo accounts, use password: 123456'); return false;" style="font-size:0.7rem; color:var(--brand, #2563eb); text-decoration:none;">Forgot?</a>
+                <a href="#" id="forgot-password-link" onclick="openForgotPasswordModal(); return false;" style="font-size:0.75rem; font-weight:700; color:var(--brand, #2563eb); text-decoration:none;">Forgot Password?</a>
               </div>
               <input id="pw" type="password" placeholder="Enter password" class="form-input" minlength="6" autocomplete="current-password">
               <p id="pw-error" class="field-error">Password must be at least 6 characters.</p>
@@ -251,7 +221,7 @@
                     <span style="font-size:0.65rem; color:#3b82f6;">Just now</span>
                   </div>
                   <p style="margin:0 0 0.5rem 0; font-weight:500;">
-                    Your TaskStream login OTP is <strong id="login-simulated-otp-code" style="font-size:0.9rem; letter-spacing:0.1em; color:#1d4ed8; background:#dbeafe; padding:0.1rem 0.35rem; border-radius:0.25rem;">123456</strong>. Valid for 5 minutes.
+                    Your Sakthi Seva login OTP is <strong id="login-simulated-otp-code" style="font-size:0.9rem; letter-spacing:0.1em; color:#1d4ed8; background:#dbeafe; padding:0.1rem 0.35rem; border-radius:0.25rem;">123456</strong>. Valid for 5 minutes.
                   </p>
                   <button type="button" onclick="autofillLoginOtp()" style="width:100%; padding:0.35rem; border-radius:0.5rem; background:#2563eb; color:#fff; border:none; font-size:0.72rem; font-weight:700; cursor:pointer;">
                     ⚡ Autofill OTP Code
@@ -309,46 +279,142 @@
     </div>
   </div>
 
+  <!-- ==================== FORGOT PASSWORD MODAL ==================== -->
+  <div id="forgot-password-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(3px);">
+    <div style="background:#fff; width:100%; max-width:24rem; border-radius:1.25rem; padding:1.75rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid var(--slate-200); position:relative;">
+      <button type="button" onclick="closeForgotPasswordModal()" style="position:absolute; top:1rem; right:1rem; border:none; background:#f1f5f9; width:1.75rem; height:1.75rem; border-radius:50%; font-size:1rem; cursor:pointer; color:#64748b; display:flex; align-items:center; justify-content:center;">✕</button>
+      
+      <div style="text-align:center; margin-bottom:1.25rem;">
+        <div style="font-size:2.5rem; margin-bottom:0.25rem;">🔑</div>
+        <h3 style="font-size:1.2rem; font-weight:800; color:var(--slate-900); margin:0;">Forgot Password</h3>
+        <p style="font-size:0.75rem; color:var(--slate-500); margin:0.35rem 0 0 0; line-height:1.4;">
+          Enter your registered mobile number to receive a secure password reset OTP.
+        </p>
+      </div>
+
+      <div id="forgot-modal-error" style="display:none; background:#fef2f2; border:1px solid #fecaca; color:#dc2626; font-size:0.75rem; font-weight:600; padding:0.6rem 0.75rem; border-radius:0.5rem; margin-bottom:0.85rem;"></div>
+
+      <!-- Step 1: Enter Mobile & Request OTP -->
+      <div id="forgot-step-1">
+        <div style="margin-bottom:1rem;">
+          <label style="font-size:0.75rem; font-weight:700; color:var(--slate-700); display:block; margin-bottom:0.35rem;">Registered Mobile Number *</label>
+          <div class="mobile-wrapper">
+            <span class="mobile-prefix">
+              <span class="flag">🇮🇳</span> +91
+            </span>
+            <input type="tel" id="forgot-mobile-input" maxlength="10" placeholder="9876543210" class="mobile-input">
+          </div>
+        </div>
+
+        <button type="button" id="forgot-send-otp-btn" onclick="handleSendForgotOtp()" style="width:100%; padding:0.8rem; background:var(--brand, #2563eb); color:#fff; border:none; border-radius:0.75rem; font-weight:700; font-size:0.875rem; cursor:pointer; box-shadow:0 4px 12px rgba(37,99,235,0.2);">
+          Send Verification OTP →
+        </button>
+      </div>
+
+      <!-- Step 2: Enter OTP, New Password, Confirm Password -->
+      <div id="forgot-step-2" style="display:none;">
+        <!-- Simulated SMS Alert for Testing / Sandbox Mode -->
+        <div id="forgot-simulated-sms" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:0.75rem; padding:0.65rem 0.75rem; margin-bottom:0.85rem; font-size:0.75rem; color:#1e3a8a;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.2rem;">
+            <strong style="color:#1d4ed8;">💬 Incoming SMS Preview</strong>
+            <span style="font-size:0.65rem; color:#3b82f6;">Just now</span>
+          </div>
+          <p style="margin:0 0 0.35rem 0; font-weight:500;">
+            Sakthi Seva Reset OTP is <strong id="forgot-simulated-otp-code" style="font-size:0.9rem; letter-spacing:0.1em; color:#1d4ed8; background:#dbeafe; padding:0.1rem 0.35rem; border-radius:0.25rem;">123456</strong>. Valid for 5 minutes.
+          </p>
+          <button type="button" onclick="autofillForgotOtp()" style="width:100%; padding:0.3rem; border-radius:0.4rem; background:#2563eb; color:#fff; border:none; font-size:0.7rem; font-weight:700; cursor:pointer;">
+            ⚡ Autofill OTP Code
+          </button>
+        </div>
+
+        <div style="margin-bottom:0.75rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+            <label style="font-size:0.75rem; font-weight:700; color:var(--slate-700);">6-Digit OTP *</label>
+            <span style="font-size:0.7rem; color:var(--slate-500);">Sent to +91 <span id="forgot-target-mobile-span"></span></span>
+          </div>
+          <input type="text" id="forgot-otp-input" maxlength="6" inputmode="numeric" placeholder="• • • • • •" style="width:100%; text-align:center; letter-spacing:0.35em; font-size:1.3rem; font-weight:800; font-family:monospace; padding:0.5rem; border:1.5px solid var(--slate-300); border-radius:0.6rem; outline:none; box-sizing:border-box;">
+        </div>
+
+        <div style="margin-bottom:0.75rem;">
+          <label style="font-size:0.75rem; font-weight:700; color:var(--slate-700); display:block; margin-bottom:0.25rem;">New Password *</label>
+          <input type="password" id="forgot-new-password" placeholder="At least 6 characters" class="form-input" style="width:100%; padding:0.65rem; border-radius:0.6rem; border:1px solid var(--slate-300); font-size:0.875rem; box-sizing:border-box;">
+          <div id="password-strength-meter" style="margin-top:0.35rem; font-size:0.7rem; color:var(--slate-500);">Strength: <span id="strength-text" style="font-weight:700; color:var(--slate-600);">Minimum 6 characters</span></div>
+        </div>
+
+        <div style="margin-bottom:1rem;">
+          <label style="font-size:0.75rem; font-weight:700; color:var(--slate-700); display:block; margin-bottom:0.25rem;">Confirm New Password *</label>
+          <input type="password" id="forgot-confirm-password" placeholder="Re-enter new password" class="form-input" style="width:100%; padding:0.65rem; border-radius:0.6rem; border:1px solid var(--slate-300); font-size:0.875rem; box-sizing:border-box;">
+          <p id="forgot-match-error" style="display:none; font-size:0.7rem; color:#dc2626; margin:0.25rem 0 0 0;">Passwords do not match.</p>
+        </div>
+
+        <button type="button" id="forgot-submit-btn" onclick="handleResetPasswordSubmit()" style="width:100%; padding:0.8rem; background:#059669; color:#fff; border:none; border-radius:0.75rem; font-weight:700; font-size:0.875rem; cursor:pointer; box-shadow:0 4px 12px rgba(5,150,105,0.25);">
+          Set New Password & Continue →
+        </button>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.75rem; font-size:0.72rem; color:var(--slate-500);">
+          <button type="button" onclick="backToForgotStep1()" style="border:none; background:transparent; color:var(--slate-600); cursor:pointer;">
+            ← Change Number
+          </button>
+          <button type="button" id="forgot-resend-btn" onclick="handleSendForgotOtp()" disabled style="border:none; background:transparent; color:var(--slate-400); cursor:not-allowed; font-weight:700;">
+            Resend in 60s
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RESET SUCCESS MODAL ==================== -->
+  <div id="forgot-success-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(3px);">
+    <div style="background:#fff; width:100%; max-width:22rem; border-radius:1.25rem; padding:1.75rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid var(--slate-200); text-align:center;">
+      <div style="font-size:3rem; margin-bottom:0.5rem;">🎉</div>
+      <h3 style="font-size:1.2rem; font-weight:800; color:#065f46; margin:0 0 0.5rem 0;">Password Reset Successful!</h3>
+      <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5; margin:0 0 1.25rem 0;">
+        Your password has been securely updated. The old password will no longer work. Please log in with your new password.
+      </p>
+      <button type="button" onclick="closeForgotSuccessModal()" style="width:100%; padding:0.75rem; border-radius:0.75rem; background:var(--brand, #2563eb); color:#fff; font-weight:700; font-size:0.875rem; border:none; cursor:pointer;">
+        Go to Login →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== ROLE SWITCH MODAL ==================== -->
+  <div id="role-switch-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(3px);">
+    <div style="background:#fff; width:100%; max-width:24rem; border-radius:1.25rem; padding:1.75rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid var(--slate-200); text-align:center;">
+      <div style="font-size:2.5rem; margin-bottom:0.5rem;">⚠️</div>
+      <h3 style="font-size:1.15rem; font-weight:800; color:var(--slate-900); margin:0 0 0.5rem 0;">Active Session Detected</h3>
+      <p id="role-switch-message" style="font-size:0.875rem; color:var(--slate-600); line-height:1.5; margin:0 0 1.25rem 0;">
+        You are currently logged in as Customer. Please log out before logging in as Worker.
+      </p>
+      <div style="display:flex; gap:0.75rem;">
+        <button type="button" onclick="cancelRoleSwitch()" style="flex:1; padding:0.75rem; border-radius:0.75rem; border:1px solid var(--slate-300); background:#f8fafc; color:var(--slate-700); font-weight:700; font-size:0.875rem; cursor:pointer;">
+          Cancel
+        </button>
+        <button type="button" onclick="confirmRoleSwitchLogout()" style="flex:1.2; padding:0.75rem; border-radius:0.75rem; border:none; background:#dc2626; color:#fff; font-weight:700; font-size:0.875rem; cursor:pointer;">
+          Logout and Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ROLE MISMATCH MODAL ==================== -->
+  <div id="role-mismatch-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(3px);">
+    <div style="background:#fff; width:100%; max-width:24rem; border-radius:1.25rem; padding:1.75rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid var(--slate-200); text-align:center;">
+      <div style="font-size:2.5rem; margin-bottom:0.5rem;">🚫</div>
+      <h3 style="font-size:1.15rem; font-weight:800; color:var(--slate-900); margin:0 0 0.5rem 0;">Role Access Restriction</h3>
+      <p id="role-mismatch-message" style="font-size:0.875rem; color:var(--slate-600); line-height:1.5; margin:0 0 1.25rem 0;">
+        This account is registered as a Customer. Please log out and use the correct login option.
+      </p>
+      <button type="button" onclick="closeRoleMismatchModal()" style="width:100%; padding:0.75rem; border-radius:0.75rem; background:var(--brand, #2563eb); color:#fff; font-weight:700; font-size:0.875rem; border:none; cursor:pointer;">
+        Understood
+      </button>
+    </div>
+  </div>
+
   <!-- Gate Verification Display Logic -->
   <script>
     (function renderGateState() {
-      var params = new URLSearchParams(window.location.search);
-      var isRegisteredRedirect = params.get('registered') === 'true';
-      var hasRegistered = localStorage.getItem('taskstream_has_registered') === 'true';
-      var adminDirect = (params.get('role') === 'admin' && params.get('admin_access') === 'true');
-      var registeredUsers = [];
-      try {
-        registeredUsers = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
-      } catch (e) {}
-
       var cardEl = document.getElementById('login-card-container');
-      var deniedEl = document.getElementById('gate-denied-box');
-
-      if (isRegisteredRedirect || hasRegistered || adminDirect || registeredUsers.length > 0) {
-        // User is authorized to see login page
-        if (cardEl) cardEl.style.display = 'block';
-        if (deniedEl) deniedEl.style.display = 'none';
-      } else {
-        // User NOT registered: DO NOT OPEN LOGIN PAGE!
-        if (cardEl) cardEl.style.display = 'none';
-        if (deniedEl) deniedEl.style.display = 'block';
-
-        var targetRole = params.get('role') || 'customer';
-        var regUrl = 'register.html?role=' + encodeURIComponent(targetRole) + '&must_register=true';
-        var linkEl = document.getElementById('gate-redirect-link');
-        if (linkEl) linkEl.href = regUrl;
-
-        var count = 2;
-        var counterEl = document.getElementById('redirect-counter');
-        var timer = setInterval(function() {
-          count--;
-          if (counterEl) counterEl.textContent = count;
-          if (count <= 0) {
-            clearInterval(timer);
-            window.location.replace(regUrl);
-          }
-        }, 1000);
-      }
+      if (cardEl) cardEl.style.display = 'block';
     })();
   </script>
 

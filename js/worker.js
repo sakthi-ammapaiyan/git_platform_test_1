@@ -6,19 +6,19 @@
    Requires: firebase-config.js, session.js loaded first
    ========================================================= */
 
-// ---- Auth Guard ----
-if (!isLoggedIn()) {
-  window.location.href = 'login.html?role=worker';
-}
-
-// ---- Role Guard ----
-(function () {
+// ---- Auth & Role Guard with Browser History Protection ----
+if (typeof guardDashboard === 'function') {
+  guardDashboard('worker');
+} else {
+  if (!isLoggedIn()) {
+    window.location.replace('login.html?role=worker');
+  }
   var session = getSession();
   if (session && session.role && session.role !== 'worker') {
-    if (session.role === 'customer') window.location.href = 'customer.html';
-    else if (session.role === 'admin') window.location.href = 'admin.html';
+    if (session.role === 'customer') window.location.replace('customer.html');
+    else if (session.role === 'admin') window.location.replace('admin.html');
   }
-})();
+}
 
 // =========================================================
 //  WORKER DATA SEEDS
@@ -333,9 +333,13 @@ var doneList = document.getElementById('done-list');
 // =========================================================
 //  SIGN OUT
 // =========================================================
-document.getElementById('signout-btn').addEventListener('click', function () {
-  signOut();
-  window.location.href = '../index.html';
+document.getElementById('signout-btn').addEventListener('click', async function () {
+  if (typeof signOutUser === 'function') {
+    await signOutUser();
+  } else {
+    signOut();
+  }
+  window.location.replace('login.html?role=worker');
 });
 
 // =========================================================

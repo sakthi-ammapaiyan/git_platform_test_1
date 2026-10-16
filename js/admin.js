@@ -5,24 +5,28 @@
    Requires: firebase-config.js, session.js loaded first
    ========================================================= */
 
-// ---- Auth Guard ----
-if (!isLoggedIn()) {
-  window.location.href = 'login.html?role=admin';
-}
-
-// ---- Role Guard ----
-(function () {
+// ---- Auth & Role Guard with Browser History Protection ----
+if (typeof guardDashboard === 'function') {
+  guardDashboard('admin');
+} else {
+  if (!isLoggedIn()) {
+    window.location.replace('login.html?role=admin');
+  }
   var session = getSession();
   if (session && session.role && session.role !== 'admin') {
-    if (session.role === 'customer') window.location.href = 'customer.html';
-    else if (session.role === 'worker') window.location.href = 'worker.html';
+    if (session.role === 'customer') window.location.replace('customer.html');
+    else if (session.role === 'worker') window.location.replace('worker.html');
   }
-})();
+}
 
 // ---- Sign out ----
-document.getElementById('signout-btn').addEventListener('click', function () {
-  signOut();
-  window.location.href = '../index.html';
+document.getElementById('signout-btn').addEventListener('click', async function () {
+  if (typeof signOutUser === 'function') {
+    await signOutUser();
+  } else {
+    signOut();
+  }
+  window.location.replace('login.html?role=admin');
 });
 
 // ---- DOM Refs ----

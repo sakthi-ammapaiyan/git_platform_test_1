@@ -239,6 +239,31 @@ function clearError() {
   el.style.display = 'none';
 }
 
+// ---- Duplicate Mobile Modal Handlers ----
+var registeredDuplicateMobile = '';
+
+function showDuplicatePhoneModal(mobile) {
+  registeredDuplicateMobile = mobile;
+  var modal = document.getElementById('duplicate-phone-modal');
+  var msg = document.getElementById('duplicate-phone-message');
+  if (msg) {
+    msg.textContent = 'This mobile number is already registered. Please log in with your existing account.';
+  }
+  if (modal) modal.style.display = 'flex';
+}
+
+window.closeDuplicatePhoneModal = function () {
+  var modal = document.getElementById('duplicate-phone-modal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.redirectToLoginWithRegisteredMobile = function () {
+  var modal = document.getElementById('duplicate-phone-modal');
+  if (modal) modal.style.display = 'none';
+  var targetMobile = registeredDuplicateMobile || (document.getElementById('reg-mobile') ? document.getElementById('reg-mobile').value.trim() : '');
+  window.location.href = 'login.html?role=' + encodeURIComponent(regRole || 'customer') + '&registered=true&mobile=' + encodeURIComponent(targetMobile);
+};
+
 // Inline Mobile OTP Verification State
 var isInlineMobileVerified = false;
 var inlineOtpTimer = null;
@@ -260,6 +285,23 @@ window.handleSendInlineOtp = async function () {
   if (sendBtn) {
     sendBtn.disabled = true;
     sendBtn.textContent = 'Sending...';
+  }
+
+  // 1. Check for duplicate mobile number across ALL roles
+  try {
+    if (typeof checkMobileRegistered === 'function') {
+      var check = await checkMobileRegistered(mobileVal);
+      if (check.exists) {
+        if (sendBtn) {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Send OTP';
+        }
+        showDuplicatePhoneModal(mobileVal);
+        return;
+      }
+    }
+  } catch (chkErr) {
+    console.warn('Duplicate check warning:', chkErr);
   }
 
   try {
@@ -292,7 +334,11 @@ window.handleSendInlineOtp = async function () {
       sendBtn.disabled = false;
       sendBtn.textContent = 'Send OTP';
     }
-    showError(err.message || 'Failed to send OTP.');
+    if (err.code === 'auth/already-registered' || (err.message && err.message.indexOf('already registered') !== -1)) {
+      showDuplicatePhoneModal(mobileVal);
+    } else {
+      showError(err.message || 'Failed to send OTP.');
+    }
   }
 };
 
@@ -404,12 +450,15 @@ document.getElementById('register-form').addEventListener('submit', async functi
 
   var nameVal = document.getElementById('reg-name').value.trim();
   var mobileVal = document.getElementById('reg-mobile').value.trim();
-  var pwVal = document.getElementById('reg-pw').value.trim();
+  var pwVal = document.getElementById('reg-pw').value;
+  var confirmPwInput = document.getElementById('reg-confirm-pw');
+  var confirmPwVal = confirmPwInput ? confirmPwInput.value : '';
 
   clearError();
   hideError('name-error');
   hideError('mobile-error');
   hideError('pw-error');
+  hideError('confirm-pw-error');
   hideError('skills-error');
 
   var hasError = false;
@@ -433,6 +482,11 @@ document.getElementById('register-form').addEventListener('submit', async functi
 
   if (!pwVal || pwVal.length < 6) {
     showFieldError('pw-error', 'Password must be at least 6 characters long.');
+    hasError = true;
+  }
+
+  if (confirmPwInput && pwVal !== confirmPwVal) {
+    showFieldError('confirm-pw-error', 'Passwords do not match.');
     hasError = true;
   }
 
@@ -470,6 +524,10 @@ document.getElementById('register-form').addEventListener('submit', async functi
     isSubmitting = false;
     submitBtn.disabled = false;
     submitBtn.textContent = 'Complete Registration & Go to Login →';
-    showError(err.message || 'Registration failed. Please try again.');
+    if (err.code === 'auth/already-registered' || (err.message && err.message.indexOf('already registered') !== -1)) {
+      showDuplicatePhoneModal(mobileVal);
+    } else {
+      showError(err.message || 'Registration failed. Please try again.');
+    }
   }
 });

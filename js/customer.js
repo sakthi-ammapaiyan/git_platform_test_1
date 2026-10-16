@@ -5,19 +5,19 @@
    Requires: firebase-config.js, session.js loaded first
    ========================================================= */
 
-// ---- Auth Guard (localStorage based) ----
-if (!isLoggedIn()) {
-  window.location.href = 'login.html?role=customer';
-}
-
-// ---- Role Guard ----
-(function () {
+// ---- Auth & Role Guard with Browser History Protection ----
+if (typeof guardDashboard === 'function') {
+  guardDashboard('customer');
+} else {
+  if (!isLoggedIn()) {
+    window.location.replace('login.html?role=customer');
+  }
   var session = getSession();
   if (session && session.role && session.role !== 'customer') {
-    if (session.role === 'worker') window.location.href = 'worker.html';
-    else if (session.role === 'admin') window.location.href = 'admin.html';
+    if (session.role === 'worker') window.location.replace('worker.html');
+    else if (session.role === 'admin') window.location.replace('admin.html');
   }
-})();
+}
 
 // ---- Services Data ----
 var SERVICES = [
@@ -161,9 +161,13 @@ function switchTab(tab) {
 }
 
 // ---- Sign Out ----
-function handleUserSignOut() {
-  signOut();
-  window.location.href = '../index.html';
+async function handleUserSignOut() {
+  if (typeof signOutUser === 'function') {
+    await signOutUser();
+  } else {
+    signOut();
+  }
+  window.location.replace('login.html?role=customer');
 }
 
 var btn1 = document.getElementById('signout-btn');
