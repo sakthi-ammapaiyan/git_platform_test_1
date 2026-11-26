@@ -56,7 +56,7 @@ async function checkMobileRegistered(mobile) {
       var data = await resp.json();
       return { exists: !!data.exists, role: data.role, message: data.message };
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // 2. Try Node Express backend
   try {
@@ -69,29 +69,29 @@ async function checkMobileRegistered(mobile) {
       var data2 = await resp2.json();
       return { exists: !!data2.exists, role: data2.role, message: data2.message };
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // 3. Fallback to localStorage registered accounts
   var storedUsers = getStoredUsers();
-  var match = storedUsers.find(function(u) { return normalizeMobile(u.mobile) === clean; });
+  var match = storedUsers.find(function (u) { return normalizeMobile(u.mobile) === clean; });
   if (match) {
     return {
       exists: true,
       role: match.role,
-      message: 'This mobile number is already registered. Please log in with your existing account.'
+      message: 'This mobile number is already registered. Please log in using your existing account.'
     };
   }
 
   var regList = [];
   try {
     regList = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
-  } catch (e) {}
-  var matchReg = regList.find(function(u) { return normalizeMobile(u.mobile) === clean; });
+  } catch (e) { }
+  var matchReg = regList.find(function (u) { return normalizeMobile(u.mobile) === clean; });
   if (matchReg) {
     return {
       exists: true,
       role: matchReg.role,
-      message: 'This mobile number is already registered. Please log in with your existing account.'
+      message: 'This mobile number is already registered. Please log in using your existing account.'
     };
   }
 
@@ -113,7 +113,7 @@ async function registerUser(role, name, mobile, password, skills, details) {
   if (dupCheck.exists) {
     throw {
       code: 'auth/already-registered',
-      message: 'This mobile number is already registered. Please log in with your existing account.'
+      message: 'This mobile number is already registered. Please log in using your existing account.'
     };
   }
 
@@ -155,7 +155,7 @@ async function registerUser(role, name, mobile, password, skills, details) {
     } else if (apiResp.status === 409) {
       throw {
         code: 'auth/already-registered',
-        message: 'This mobile number is already registered. Please log in with your existing account.'
+        message: 'This mobile number is already registered. Please log in using your existing account.'
       };
     }
   } catch (err) {
@@ -179,7 +179,7 @@ async function registerUser(role, name, mobile, password, skills, details) {
   var registeredList = [];
   try {
     registeredList = JSON.parse(localStorage.getItem('taskstream_registered_users') || '[]');
-  } catch (e) {}
+  } catch (e) { }
   registeredList.push({
     name: name,
     mobile: cleanMobile,
@@ -214,6 +214,7 @@ async function loginUser(requestedRole, mobile, password) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        identifier: cleanMobile,
         phone_number: cleanMobile,
         password: password,
         requested_role: requestedRole
@@ -224,26 +225,35 @@ async function loginUser(requestedRole, mobile, password) {
       var data = await resp.json();
       var u = data.user;
       localStorage.setItem(TOKEN_KEY, data.access_token);
+      localStorage.setItem('taskstream_token', data.access_token);
       markUserRegistered(cleanMobile);
 
+      var wp = u.worker_profile;
+      var workerSkills = (wp && wp.service_categories && wp.service_categories.length > 0)
+        ? wp.service_categories
+        : (u.skills && u.skills.length > 0 ? u.skills : ['Plumber']);
       var sessionObj = {
         role: u.role,
         name: u.full_name,
         mobile: cleanMobile,
         uid: String(u.id),
         token: data.access_token,
+        skills: workerSkills,
+        verifiedSkill: workerSkills[0] || 'Plumber',
         loggedIn: true
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
       return sessionObj;
     } else {
-      var errData = await resp.json().catch(function() { return {}; });
+      var errData = await resp.json().catch(function () { return {}; });
       if (resp.status === 403) {
         throw { code: 'auth/role-mismatch', message: errData.detail || 'Role mismatch.' };
       } else if (resp.status === 404) {
         throw { code: 'auth/not-registered', message: 'Account not registered. Please register first on the platform.' };
       } else if (resp.status === 401) {
         throw { code: 'auth/wrong-password', message: 'Incorrect password. Please verify your password.' };
+      } else {
+        throw { code: 'auth/error', message: errData.detail || 'Login failed. Please verify credentials.' };
       }
     }
   } catch (apiErr) {
@@ -252,7 +262,7 @@ async function loginUser(requestedRole, mobile, password) {
 
   // 2. Fallback to Local Storage authentication
   var existingUsers = getStoredUsers();
-  var user = existingUsers.find(function(u) { return normalizeMobile(u.mobile) === cleanMobile; });
+  var user = existingUsers.find(function (u) { return normalizeMobile(u.mobile) === cleanMobile; });
 
   if (!user) {
     throw {
@@ -352,17 +362,13 @@ async function sendForgotPasswordOtp(mobile) {
 }
 
 /**
- * Reset Password with Verified OTP
+ * Reset Password Directly (No OTP Required)
  */
 async function resetPassword(mobile, otp, newPassword, confirmPassword) {
   var cleanMobile = normalizeMobile(mobile);
-  var cleanOtp = String(otp || '').trim();
 
   if (!cleanMobile || cleanMobile.length !== 10) {
     throw { code: 'auth/invalid-mobile', message: 'Please enter a valid 10-digit mobile number.' };
-  }
-  if (!cleanOtp) {
-    throw { code: 'auth/missing-otp', message: 'Verification OTP is required.' };
   }
   if (newPassword !== confirmPassword) {
     throw { code: 'auth/password-mismatch', message: 'New Password and Confirm Password do not match.' };
@@ -371,14 +377,13 @@ async function resetPassword(mobile, otp, newPassword, confirmPassword) {
     throw { code: 'auth/weak-password', message: 'Password must be at least 6 characters long.' };
   }
 
-  // 1. Try FastAPI backend
+  // 1. Try FastAPI backend directly without requiring OTP
   try {
     var resp = await fetch(FASTAPI_URL + '/api/auth/reset-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         phone_number: cleanMobile,
-        otp: cleanOtp,
         new_password: newPassword,
         confirm_password: confirmPassword
       })
@@ -401,25 +406,9 @@ async function resetPassword(mobile, otp, newPassword, confirmPassword) {
 
   // 2. Local fallback update
   var storedUsers = getStoredUsers();
-  var user = storedUsers.find(function(u) { return normalizeMobile(u.mobile) === cleanMobile; });
+  var user = storedUsers.find(function (u) { return normalizeMobile(u.mobile) === cleanMobile; });
   if (!user) {
     throw { code: 'auth/not-found', message: 'User with this mobile number was not found.' };
-  }
-
-  // Check OTP
-  var rawOtp = sessionStorage.getItem('sakthi_reset_otp_' + cleanMobile);
-  var isValid = (cleanOtp === '123456');
-  if (rawOtp) {
-    try {
-      var parsed = JSON.parse(rawOtp);
-      if (parsed.otp === cleanOtp && Date.now() <= parsed.expiresAt) {
-        isValid = true;
-      }
-    } catch (e) {}
-  }
-
-  if (!isValid) {
-    throw { code: 'auth/invalid-otp', message: 'Incorrect OTP. Please enter the correct verification code.' };
   }
 
   // Update password in local storage
@@ -433,10 +422,7 @@ async function resetPassword(mobile, otp, newPassword, confirmPassword) {
     localStorage.removeItem(SESSION_KEY);
   }
 
-  return {
-    success: true,
-    message: 'Password reset successfully! Please log in with your new password.'
-  };
+  return { success: true, message: 'Password reset successfully!' };
 }
 
 /**
@@ -453,7 +439,7 @@ async function signOutUser() {
           'Authorization': 'Bearer ' + token
         }
       });
-    } catch (e) {}
+    } catch (e) { }
   }
 
   // Clear all storage caches
@@ -462,7 +448,7 @@ async function signOutUser() {
   sessionStorage.clear();
 
   if (isFirebaseConfigured()) {
-    try { await auth.signOut(); } catch (e) {}
+    try { await auth.signOut(); } catch (e) { }
   }
 }
 
@@ -557,4 +543,22 @@ function guardDashboard(requiredRole) {
   };
 
   return true;
+}
+
+// Explicit global window bindings to ensure all functions are globally accessible
+if (typeof window !== 'undefined') {
+  window.registerUser = registerUser;
+  window.loginUser = loginUser;
+  window.checkMobileRegistered = checkMobileRegistered;
+  window.normalizeMobile = normalizeMobile;
+  window.signOutUser = signOutUser;
+  window.signOut = signOut;
+  window.getSession = getSession;
+  window.isLoggedIn = isLoggedIn;
+  window.markUserRegistered = markUserRegistered;
+  window.getStoredUsers = getStoredUsers;
+  window.saveStoredUsers = saveStoredUsers;
+  window.guardDashboard = guardDashboard;
+  window.sendForgotPasswordOtp = sendForgotPasswordOtp;
+  window.resetPassword = resetPassword;
 }

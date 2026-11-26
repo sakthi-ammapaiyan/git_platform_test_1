@@ -15,23 +15,355 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <style>
+    :root {
+      --theme-accent: #2563eb;
+      --theme-accent-light: #eff6ff;
+      --theme-accent-border: #2563eb;
+      --theme-accent-shadow: rgba(37, 99, 235, 0.25);
+    }
+
+    /* Interactive Navigation Links with Dynamic Tab Highlight */
+    .nav-interactive-link {
+      position: relative;
+      text-decoration: none !important;
+      color: var(--slate-700) !important;
+      padding: 0.45rem 1.15rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      user-select: none;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+    .nav-interactive-link::after {
+      display: none !important;
+    }
+    .nav-interactive-link:hover {
+      background: rgba(241, 245, 249, 0.95);
+      color: var(--slate-900) !important;
+      transform: translateY(-1px);
+    }
+    /* Active Tab: BLUE pill highlight */
+    .nav-interactive-link.active-nav-tab,
+    .nav-interactive-link.active-features,
+    .nav-interactive-link.active-safety,
+    .nav-interactive-link.active-support {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+      font-weight: 700 !important;
+      transform: translateY(-1px);
+      border-color: #2563eb !important;
+    }
+    /* Inactive Tab */
+    .nav-interactive-link.inactive-nav-tab {
+      background: transparent !important;
+      color: var(--slate-700) !important;
+      box-shadow: none !important;
+      transform: none !important;
+      border-color: transparent !important;
+    }
+
+    /* Category Pill Switcher with Dynamic Tab Highlight */
+    .cat-tab-btn {
+      position: relative;
+      padding: 0.6rem 1.25rem;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      border: 1.5px solid var(--slate-200);
+      background: #ffffff;
+      color: var(--slate-700);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .cat-tab-btn::after {
+      display: none !important;
+    }
+    .cat-tab-btn:hover {
+      border-color: #2563eb;
+      transform: translateY(-2px);
+    }
+    /* Active Category Tab: Solid BLUE pill */
+    .cat-tab-btn.active-tab,
+    .cat-tab-btn.active-features,
+    .cat-tab-btn.active-safety,
+    .cat-tab-btn.active-support {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #1d4ed8 !important;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3) !important;
+      transform: translateY(-1px);
+    }
+    /* Inactive Category Tab */
+    .cat-tab-btn.inactive-tab {
+      background: #ffffff !important;
+      color: var(--slate-700) !important;
+      border-color: var(--slate-200) !important;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03) !important;
+      transform: none !important;
+    }
+
+    /* Dynamic Section Accent Line */
+    .section-accent-line {
+      height: 5px;
+      width: 100%;
+      border-radius: 9999px;
+      background-color: var(--theme-accent, #2563eb);
+      margin-bottom: 2rem;
+      transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+      box-shadow: 0 2px 10px var(--theme-accent-shadow, rgba(37, 99, 235, 0.35));
+    }
+
+    /* Interactive Cards with On-Click Color Changing */
+    .interactive-card {
+      position: relative;
+      padding: 1.5rem;
+      border-radius: 1.25rem;
+      background: #ffffff;
+      border: 1.5px solid var(--slate-200);
+      transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .interactive-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+      border-color: var(--slate-400);
+    }
+    .interactive-card:active {
+      transform: scale(0.98);
+    }
+
+    /* Card Selected Colors with Dynamic Theme Support */
+    .interactive-card.selected-blue {
+      background: linear-gradient(145deg, #eff6ff 0%, #dbeafe 100%) !important;
+      border: 2px solid #2563eb !important;
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.22) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+    .interactive-card.selected-green,
+    .interactive-card.selected-emerald {
+      background: linear-gradient(145deg, #ecfdf5 0%, #d1fae5 100%) !important;
+      border: 2px solid #059669 !important;
+      box-shadow: 0 12px 28px rgba(5, 150, 105, 0.22) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+    .interactive-card.selected-purple {
+      background: linear-gradient(145deg, #f5f3ff 0%, #ede9fe 100%) !important;
+      border: 2px solid #7c3aed !important;
+      box-shadow: 0 12px 28px rgba(124, 58, 237, 0.22) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+    .interactive-card.selected-orange,
+    .interactive-card.selected-amber {
+      background: linear-gradient(145deg, #fff7ed 0%, #fed7aa 100%) !important;
+      border: 2px solid #ea580c !important;
+      box-shadow: 0 12px 28px rgba(234, 88, 12, 0.22) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+    .interactive-card.selected-pink,
+    .interactive-card.selected-rose {
+      background: linear-gradient(145deg, #fdf2f8 0%, #fbcfe8 100%) !important;
+      border: 2px solid #ec4899 !important;
+      box-shadow: 0 12px 28px rgba(236, 72, 153, 0.22) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    /* Dark theme safety cards */
+    .dark-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+    .dark-card:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .dark-card.selected-blue {
+      background: linear-gradient(145deg, rgba(30, 58, 138, 0.85) 0%, rgba(37, 99, 235, 0.4) 100%) !important;
+      border: 2px solid #3b82f6 !important;
+      box-shadow: 0 12px 30px rgba(59, 130, 246, 0.35) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+    .dark-card.selected-green,
+    .dark-card.selected-emerald {
+      background: linear-gradient(145deg, rgba(6, 78, 59, 0.85) 0%, rgba(5, 150, 105, 0.4) 100%) !important;
+      border: 2px solid #10b981 !important;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.35) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+    .dark-card.selected-purple {
+      background: linear-gradient(145deg, rgba(76, 29, 149, 0.85) 0%, rgba(124, 58, 237, 0.4) 100%) !important;
+      border: 2px solid #a855f7 !important;
+      box-shadow: 0 12px 30px rgba(168, 85, 247, 0.35) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+    .dark-card.selected-orange,
+    .dark-card.selected-amber {
+      background: linear-gradient(145deg, rgba(124, 45, 18, 0.85) 0%, rgba(234, 88, 12, 0.4) 100%) !important;
+      border: 2px solid #f97316 !important;
+      box-shadow: 0 12px 30px rgba(249, 115, 22, 0.35) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+    .dark-card.selected-pink,
+    .dark-card.selected-rose {
+      background: linear-gradient(145deg, rgba(131, 24, 67, 0.85) 0%, rgba(236, 72, 153, 0.4) 100%) !important;
+      border: 2px solid #f472b6 !important;
+      box-shadow: 0 12px 30px rgba(244, 114, 182, 0.35) !important;
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    /* Clickable Badge */
+    .card-click-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      margin-top: 0.75rem;
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--slate-600);
+      transition: all 0.2s ease;
+      width: fit-content;
+    }
+    .dark-card .card-click-badge {
+      background: rgba(255, 255, 255, 0.1);
+      color: #94a3b8;
+    }
+
+    /* Color Palette Selector Dots with Active Ring Indicator */
+    .color-dot {
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      outline: none;
+    }
+    .color-dot:hover {
+      transform: scale(1.18);
+    }
+    .color-dot.active-dot {
+      transform: scale(1.25);
+      box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px var(--dot-color, #2563eb), 0 4px 12px rgba(0,0,0,0.2) !important;
+    }
+
+    /* Toast Notification */
+    #action-toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      padding: 0.85rem 1.4rem;
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.25);
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    #action-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* FAQ accordion */
+    .faq-item {
+      border: 1px solid var(--slate-200);
+      border-radius: 1rem;
+      background: #ffffff;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+    .faq-question {
+      width: 100%;
+      text-align: left;
+      padding: 1rem 1.25rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--slate-800);
+      background: none;
+      border: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .faq-question:hover {
+      background: var(--slate-50);
+    }
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      padding: 0 1.25rem;
+      color: var(--slate-600);
+      font-size: 0.875rem;
+      line-height: 1.6;
+      transition: all 0.3s ease;
+    }
+    .faq-item.open .faq-answer {
+      max-height: 200px;
+      padding: 0.5rem 1.25rem 1.25rem 1.25rem;
+    }
+    .faq-chevron {
+      transition: transform 0.3s ease;
+      font-size: 1rem;
+    }
+    .faq-item.open .faq-chevron {
+      transform: rotate(180deg);
+    }
+  </style>
 </head>
 <body>
   <div class="min-h-screen bg-peacock-light font-sans text-slate-900">
     <div class="max-w-6xl mx-auto px-6 py-12">
 
       <!-- Header -->
-      <header style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4rem;">
+      <header style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3.5rem;">
         <h1 style="display:flex; align-items:center; gap:0.5rem; font-size:1.5rem; font-weight:700; letter-spacing:-0.025em; color:var(--brand);">
           <img src="images/logo.png" alt="TaskStream logo" width="40" height="40" style="width:2.5rem; height:2.5rem; object-fit:contain;">
           TaskStream
         </h1>
-        <nav class="desktop-nav" style="display:flex; align-items:center; gap:1.5rem; font-size:0.875rem; font-weight:600; color:var(--slate-600);">
-          <a href="#features" style="text-decoration:none; color:inherit;">Features</a>
-          <a href="#safety" style="text-decoration:none; color:inherit;">Safety</a>
-          <a href="pages/customer-care.html" style="text-decoration:none; color:inherit;">Support & Help</a>
-          <a href="pages/register.html" style="padding:0.45rem 1rem; border-radius:0.5rem; background:var(--brand); color:#fff; text-decoration:none; font-weight:700; box-shadow:0 2px 8px rgba(37,99,235,0.25);">Register First</a>
-          <a href="pages/login.html" onclick="return handleLoginNav(event, 'customer')" style="padding:0.4rem 0.85rem; border-radius:0.5rem; border:1px solid var(--slate-300); color:var(--slate-700); text-decoration:none; font-weight:700;">Login</a>
+        <nav class="desktop-nav" style="display:flex; align-items:center; gap:0.75rem; font-size:0.875rem; font-weight:600;">
+          <a href="#features" id="nav-features" class="nav-interactive-link active-nav-tab" onclick="selectCategoryNav('features', event)">
+            <span>⚡</span> Features
+          </a>
+          <a href="#safety" id="nav-safety" class="nav-interactive-link inactive-nav-tab" onclick="selectCategoryNav('safety', event)">
+            <span>🛡️</span> Safety
+          </a>
+          <a href="#support" id="nav-support" class="nav-interactive-link inactive-nav-tab" onclick="selectCategoryNav('support', event)">
+            <span>🎧</span> Support & Help
+          </a>
+          <a href="pages/register.html" style="padding:0.45rem 1rem; border-radius:999px; background:#4f46e5; color:#fff; text-decoration:none; font-weight:700; box-shadow:0 2px 8px rgba(79,70,229,0.25); margin-left:0.5rem;">Register First</a>
+          <a href="pages/login.html" onclick="return handleLoginNav(event, 'customer')" style="padding:0.4rem 0.85rem; border-radius:999px; border:1px solid #bfdbfe; color:var(--slate-700); text-decoration:none; font-weight:700;">Login</a>
         </nav>
       </header>
 
@@ -57,7 +389,7 @@
       </div>
 
       <!-- Role Cards -->
-      <div id="roles" style="display:grid; grid-template-columns:repeat(1, 1fr); gap:1.5rem; margin-bottom:6rem;">
+      <div id="roles" style="display:grid; grid-template-columns:repeat(1, 1fr); gap:1.5rem; margin-bottom:4rem;">
 
         <!-- Customer -->
         <div class="role-card" style="display:flex; flex-direction:column; justify-content:space-between;">
@@ -139,46 +471,552 @@
 
       </div>
 
+      <!-- Interactive Category Switcher & Color Selector Toolbar -->
+      <div id="interactive-nav-controls" style="margin-bottom:2.5rem; padding:1.25rem 1.5rem; background:rgba(255,255,255,0.92); backdrop-filter:blur(12px); border:1px solid #bfdbfe; border-radius:1.5rem; box-shadow:0 8px 24px rgba(37,99,235,0.05); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1.25rem;">
+        <div>
+          <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:var(--slate-400); margin-bottom:0.5rem;">
+            Explore Marketplace Hub
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.6rem;">
+            <button id="cat-btn-features" class="cat-tab-btn active-tab" onclick="selectCategoryNav('features')">
+              <span>⚡</span> Features (8)
+            </button>
+            <button id="cat-btn-safety" class="cat-tab-btn inactive-tab" onclick="selectCategoryNav('safety')">
+              <span>🛡️</span> Safety & Trust (6)
+            </button>
+            <button id="cat-btn-support" class="cat-tab-btn inactive-tab" onclick="selectCategoryNav('support')">
+              <span>🎧</span> Support & Help (24/7)
+            </button>
+          </div>
+        </div>
+
+        <!-- Color Palette Controller on Click -->
+        <div style="display:flex; flex-direction:column; align-items:flex-start; gap:0.4rem;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--slate-500); display:flex; align-items:center; gap:0.35rem;">
+            <span>🎨</span> Click to change card color theme:
+          </div>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <button id="dot-blue" title="Blue" class="color-dot active-dot" style="background:#2563eb; --dot-color:#2563eb;" onclick="setGlobalCardColor('blue')"></button>
+            <button id="dot-green" title="Green" class="color-dot" style="background:#059669; --dot-color:#059669;" onclick="setGlobalCardColor('green')"></button>
+            <button id="dot-purple" title="Purple" class="color-dot" style="background:#7c3aed; --dot-color:#7c3aed;" onclick="setGlobalCardColor('purple')"></button>
+            <button id="dot-orange" title="Orange" class="color-dot" style="background:#ea580c; --dot-color:#ea580c;" onclick="setGlobalCardColor('orange')"></button>
+            <button id="dot-pink" title="Pink" class="color-dot" style="background:#ec4899; --dot-color:#ec4899;" onclick="setGlobalCardColor('pink')"></button>
+            <span style="font-size:0.75rem; color:var(--slate-400); margin-left:0.25rem;">(or tap any card)</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Features Section -->
-      <section id="features" style="margin-bottom:4rem; padding:3rem; background:#fff; border:1px solid var(--slate-200); border-radius:1.5rem;">
-        <h3 style="font-size:1.75rem; font-weight:800; color:var(--slate-900); margin-bottom:0.5rem; text-align:center;">Key Platform Features</h3>
-        <p style="color:var(--slate-500); text-align:center; font-size:0.875rem; margin-bottom:2.5rem;">Instant dispatch, AI skill verification, transparent pricing, and 24/7 protection.</p>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1.5rem;">
-          <div style="padding:1.25rem; background:var(--slate-50); border-radius:1rem; border:1px solid var(--slate-200);">
-            <h4 style="font-weight:700; font-size:1rem; margin-bottom:0.375rem;">⚡ 30-Min Fast Arrival</h4>
-            <p style="font-size:0.8125rem; color:var(--slate-600);">Active local workers matched within 3km for immediate service arrival.</p>
+      <section id="features" style="margin-bottom:4rem; padding:3rem; background:#fff; border:1px solid #bfdbfe; border-radius:1.75rem; box-shadow:0 10px 30px rgba(37,99,235,0.04); scroll-margin-top:2rem;">
+        <div class="section-accent-line" id="features-accent-line"></div>
+        <div style="text-align:center; max-width:40rem; margin:0 auto 2.5rem auto;">
+          <span style="display:inline-block; font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#2563eb; background:#eff6ff; border:1px solid #bfdbfe; padding:0.3rem 0.85rem; border-radius:999px; margin-bottom:0.75rem;">
+            ⚡ Platform Innovations
+          </span>
+          <h3 style="font-size:2rem; font-weight:800; color:var(--slate-900); margin-bottom:0.5rem; letter-spacing:-0.02em;">
+            Advanced Platform Features
+          </h3>
+          <p style="color:var(--slate-500); font-size:0.9rem; line-height:1.5;">
+            Built with rapid dispatch, live GPS tracking, AI verification, and transparent upfront pricing.
+            <strong style="color:#2563eb;">Click any feature card to change its color!</strong>
+          </p>
+        </div>
+
+        <div id="features-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1.25rem;">
+
+          <!-- Feature 1 -->
+          <div class="interactive-card selected-blue" onclick="toggleCardColor(this, 'blue')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div class="card-icon-box" style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#dbeafe; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  ⚡
+                </div>
+                <span class="card-status-pill active-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:#2563eb; color:#fff;">
+                  Active
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">30-Min Rapid Arrival</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5;">
+                Active local workers matched within 3km for immediate doorstep response when emergencies happen.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
           </div>
-          <div style="padding:1.25rem; background:var(--slate-50); border-radius:1rem; border:1px solid var(--slate-200);">
-            <h4 style="font-weight:700; font-size:1rem; margin-bottom:0.375rem;">🛡️ Verified Professionals</h4>
-            <p style="font-size:0.8125rem; color:var(--slate-600);">Aadhaar/PAN identity checks and AI trade certificate validation.</p>
+
+          <!-- Feature 2 -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'blue')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#dbeafe; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  🛡️
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  Verified
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">AI Skill & Credential Check</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5;">
+                Automated AI scanning of ITI diplomas, experience certificates, and government credentials before activation.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
           </div>
-          <div style="padding:1.25rem; background:var(--slate-50); border-radius:1rem; border:1px solid var(--slate-200);">
-            <h4 style="font-weight:700; font-size:1rem; margin-bottom:0.375rem;">🚨 24/7 Emergency Service</h4>
-            <p style="font-size:0.8125rem; color:var(--slate-600);">Priority dispatch for urgent plumbing leaks and electrical shorts.</p>
+
+          <!-- Feature 3 -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'blue')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#fee2e2; color:#dc2626; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  🚨
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:#ef4444; color:#fff;">
+                  24/7 Priority
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">24/7 Emergency Dispatch</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5;">
+                Immediate priority team dispatch for midnight electrical short circuits, pipe bursts, and lockout crises.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
           </div>
+
+          <!-- Feature 4 -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'blue')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#dbeafe; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  📍
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  GPS Live
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">Live GPS Worker Tracking</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5;">
+                Track your allocated technician live on interactive map with real-time turn-by-turn ETA and distance updates.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Feature 5 -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'blue')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#d1fae5; color:#059669; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  💳
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  Escrow Safe
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">Transparent Upfront Pricing</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5;">
+                See exact service charges upfront. Zero hidden surcharges, no awkward bargaining, payment released after approval.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Feature 6 -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'blue')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  🔄
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  Warranty
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">30-Day Service Warranty</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5;">
+                Every completed gig includes a full 30-day rework warranty. If issues recur, we provide a senior technician for free.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Feature 7 -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'blue')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#ede9fe; color:#7c3aed; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  💬
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  Masked Chat
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">Private In-App Chat & Calls</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5;">
+                Communicate directly with your worker via chat and masked voice calls without sharing your private mobile number.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Feature 8 -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'blue')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  ⭐
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  Verified
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">100% Verified Reviews</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5;">
+                Honest feedback and ratings exclusively from genuine homeowners whose tasks were completed on the marketplace.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
         </div>
       </section>
 
       <!-- Safety Section -->
-      <section id="safety" style="margin-bottom:4rem; padding:3rem; background:var(--slate-900); color:#fff; border-radius:1.5rem;">
-        <h3 style="font-size:1.75rem; font-weight:800; margin-bottom:0.5rem; text-align:center;">Trust & Home Safety</h3>
-        <p style="color:var(--slate-400); text-align:center; font-size:0.875rem; margin-bottom:2.5rem;">We verify every professional before they step into your home.</p>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1.5rem;">
-          <div style="padding:1.25rem; background:rgba(255,255,255,0.05); border-radius:1rem; border:1px solid rgba(255,255,255,0.1);">
-            <h4 style="font-weight:700; font-size:1rem; margin-bottom:0.375rem;">👮 Police Background Clearance</h4>
-            <p style="font-size:0.8125rem; color:var(--slate-400);">Strict criminal record check and address verification.</p>
+      <section id="safety" style="margin-bottom:4rem; padding:3rem; background:linear-gradient(145deg, #0f172a 0%, #064e3b 100%); color:#fff; border-radius:1.75rem; box-shadow:0 12px 35px rgba(6,78,59,0.25); scroll-margin-top:2rem;">
+        <div class="section-accent-line" id="safety-accent-line"></div>
+        <div style="text-align:center; max-width:40rem; margin:0 auto 2.5rem auto;">
+          <span style="display:inline-block; font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#34d399; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); padding:0.3rem 0.85rem; border-radius:999px; margin-bottom:0.75rem;">
+            🛡️ 100% Home Safety
+          </span>
+          <h3 style="font-size:2rem; font-weight:800; margin-bottom:0.5rem; letter-spacing:-0.02em;">
+            Trust & Family Safety Standards
+          </h3>
+          <p style="color:#94a3b8; font-size:0.9rem; line-height:1.5;">
+            We verify every professional before they set foot into your home.
+            <strong style="color:#34d399;">Click any safety card to change its color!</strong>
+          </p>
+        </div>
+
+        <div id="safety-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1.25rem;">
+
+          <!-- Safety 1 -->
+          <div class="interactive-card dark-card selected-emerald" onclick="toggleCardColor(this, 'emerald')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="font-size:1.5rem;">👮</div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:#10b981; color:#fff;">
+                  Mandatory
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:#fff;">Police Background Clearance</h4>
+              <p style="font-size:0.8125rem; color:#cbd5e1; line-height:1.5;">
+                Mandatory local police record checks and criminal background investigation for all active service workers.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
           </div>
-          <div style="padding:1.25rem; background:rgba(255,255,255,0.05); border-radius:1rem; border:1px solid rgba(255,255,255,0.1);">
-            <h4 style="font-weight:700; font-size:1rem; margin-bottom:0.375rem;">🔒 Escrow Payment Protection</h4>
-            <p style="font-size:0.8125rem; color:var(--slate-400);">Payment released only after you inspect and approve the job.</p>
+
+          <!-- Safety 2 -->
+          <div class="interactive-card dark-card" onclick="toggleCardColor(this, 'emerald')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="font-size:1.5rem;">🪪</div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.15); color:#fff;">
+                  Biometric
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:#fff;">Aadhaar & PAN Identity Check</h4>
+              <p style="font-size:0.8125rem; color:#cbd5e1; line-height:1.5;">
+                Dual government ID validation ensures the exact person arriving at your doorstep is verified in our central database.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
           </div>
-          <div style="padding:1.25rem; background:rgba(255,255,255,0.05); border-radius:1rem; border:1px solid rgba(255,255,255,0.1);">
-            <h4 style="font-weight:700; font-size:1rem; margin-bottom:0.375rem;">📞 24/7 Safety Support</h4>
-            <p style="font-size:0.8125rem; color:var(--slate-400);">Instant helpline call desk for on-site disputes or security.</p>
+
+          <!-- Safety 3 -->
+          <div class="interactive-card dark-card" onclick="toggleCardColor(this, 'emerald')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="font-size:1.5rem;">🔒</div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.15); color:#fff;">
+                  Verified Security
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:#fff;">Safe Job-Start Protection</h4>
+              <p style="font-size:0.8125rem; color:#cbd5e1; line-height:1.5;">
+                Workers cannot begin or complete tasks without entering the secure verification code provided directly to you.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
           </div>
+
+          <!-- Safety 4 -->
+          <div class="interactive-card dark-card" onclick="toggleCardColor(this, 'emerald')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="font-size:1.5rem;">📞</div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:#ef4444; color:#fff;">
+                  SOS Active
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:#fff;">24/7 Safety Helpline & SOS</h4>
+              <p style="font-size:0.8125rem; color:#cbd5e1; line-height:1.5;">
+                Instant one-tap panic button and 24/7 safety response desk to intervene immediately in any on-site dispute.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Safety 5 -->
+          <div class="interactive-card dark-card" onclick="toggleCardColor(this, 'emerald')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="font-size:1.5rem;">🧼</div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.15); color:#fff;">
+                  Health First
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:#fff;">Hygiene & Sanitized Tools</h4>
+              <p style="font-size:0.8125rem; color:#cbd5e1; line-height:1.5;">
+                All technicians adhere to sanitary tool maintenance, protective shoe covers, and health safety guidelines.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Safety 6 -->
+          <div class="interactive-card dark-card" onclick="toggleCardColor(this, 'emerald')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="font-size:1.5rem;">🛡️</div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:rgba(255,255,255,0.15); color:#fff;">
+                  ₹50k Cover
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:#fff;">Property Damage Insurance</h4>
+              <p style="font-size:0.8125rem; color:#cbd5e1; line-height:1.5;">
+                Every booking is insured up to ₹50,000 for unexpected property or equipment damage during job execution.
+              </p>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
         </div>
       </section>
+
+      <!-- Support & Help Section -->
+      <section id="support" style="margin-bottom:4rem; padding:3rem; background:#fff; border:1px solid #bfdbfe; border-radius:1.75rem; box-shadow:0 10px 30px rgba(37,99,235,0.04); scroll-margin-top:2rem;">
+        <div class="section-accent-line" id="support-accent-line"></div>
+        <div style="text-align:center; max-width:40rem; margin:0 auto 2.5rem auto;">
+          <span style="display:inline-block; font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#7c3aed; background:#f5f3ff; border:1px solid #ddd6fe; padding:0.3rem 0.85rem; border-radius:999px; margin-bottom:0.75rem;">
+            🎧 24/7 Dedicated Care
+          </span>
+          <h3 style="font-size:2rem; font-weight:800; color:var(--slate-900); margin-bottom:0.5rem; letter-spacing:-0.02em;">
+            Support & Help Center
+          </h3>
+          <p style="color:var(--slate-500); font-size:0.9rem; line-height:1.5;">
+            Need help with a booking, payment inquiry, or urgent assistance? We are here for you 24/7.
+            <strong style="color:#7c3aed;">Click any support card to change its color!</strong>
+          </p>
+        </div>
+
+        <!-- Support Channels Grid -->
+        <div id="support-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1.25rem; margin-bottom:2.5rem;">
+
+          <!-- Channel 1: Helpline -->
+          <div class="interactive-card selected-purple" onclick="toggleCardColor(this, 'purple')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#ede9fe; color:#7c3aed; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  📞
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:#7c3aed; color:#fff;">
+                  Toll Free
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">24/7 Emergency Helpline</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5; margin-bottom:1rem;">
+                Immediate live operator connection for on-site disputes, cancellations, or emergency questions.
+              </p>
+              <a href="tel:18001234567" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.85rem; font-weight:700; color:#7c3aed; text-decoration:none;">
+                Call +1 800-123-4567 →
+              </a>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Channel 2: Live Chat -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'purple')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#dbeafe; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  💬
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  &lt; 60s Reply
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">Instant Live Chat Desk</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5; margin-bottom:1rem;">
+                Chat with a certified customer care specialist directly in your web browser or mobile app.
+              </p>
+              <a href="pages/customer-care.html" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.85rem; font-weight:700; color:#2563eb; text-decoration:none;">
+                Start Live Chat →
+              </a>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Channel 3: Ticket Desk -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'purple')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#d1fae5; color:#059669; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  🎫
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  Trackable
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">Fast Support Tickets</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5; margin-bottom:1rem;">
+                Submit detailed inquiries with attachments. Guaranteed supervisor response in under 2 hours.
+              </p>
+              <a href="pages/customer-care.html" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.85rem; font-weight:700; color:#059669; text-decoration:none;">
+                Submit Help Ticket →
+              </a>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+          <!-- Channel 4: Dispute & Protection -->
+          <div class="interactive-card" onclick="toggleCardColor(this, 'purple')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
+                <div style="width:2.75rem; height:2.75rem; border-radius:0.75rem; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+                  ⚖️
+                </div>
+                <span class="card-status-pill" style="font-size:0.65rem; font-weight:800; text-transform:uppercase; padding:0.2rem 0.55rem; border-radius:999px; background:var(--slate-100); color:var(--slate-600);">
+                  Fair Escrow
+                </span>
+              </div>
+              <h4 style="font-weight:700; font-size:1.05rem; margin-bottom:0.4rem; color:var(--slate-900);">Customer Protection Officer</h4>
+              <p style="font-size:0.8125rem; color:var(--slate-600); line-height:1.5; margin-bottom:1rem;">
+                Dedicated arbitrator for price disagreements, incomplete work, or payment hold releases.
+              </p>
+              <a href="mailto:care@taskstream.com" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.85rem; font-weight:700; color:#d97706; text-decoration:none;">
+                Contact Protection Desk →
+              </a>
+            </div>
+            <div class="card-click-badge">
+              <span>👆 Click to toggle color</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Frequently Asked Questions Accordion -->
+        <div style="padding:1.5rem; background:var(--slate-50); border-radius:1.25rem; border:1px solid var(--slate-200); margin-bottom:2rem;">
+          <h4 style="font-size:1.15rem; font-weight:800; color:var(--slate-900); margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;">
+            <span>❓</span> Quick Answers to Common Questions
+          </h4>
+
+          <div style="display:flex; flex-direction:column; gap:0.75rem;">
+
+            <div class="faq-item" onclick="toggleFaq(this)">
+              <button class="faq-question">
+                <span>How do I book a trusted electrician, plumber, or painter?</span>
+                <span class="faq-chevron">▼</span>
+              </button>
+              <div class="faq-answer">
+                Click "Register as Customer", enter your mobile and password, and explore nearby workers. You can choose a professional based on real reviews, hourly rates, and trade verification, then click Confirm Booking.
+              </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFaq(this)">
+              <button class="faq-question">
+                <span>How does the payment escrow work and when am I charged?</span>
+                <span class="faq-chevron">▼</span>
+              </button>
+              <div class="faq-answer">
+                Your payment is held safely in escrow. The worker is paid only AFTER the work is fully finished and you verify satisfaction.
+              </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFaq(this)">
+              <button class="faq-question">
+                <span>What happens if the service is unsatisfactory or an issue occurs?</span>
+                <span class="faq-chevron">▼</span>
+              </button>
+              <div class="faq-answer">
+                TaskStream provides a 30-day workmanship warranty and up to ₹50,000 property damage insurance. We will send a senior supervisor for a free rework or issue a 100% refund.
+              </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFaq(this)">
+              <button class="faq-question">
+                <span>How does Emergency 30-minute booking work?</span>
+                <span class="faq-chevron">▼</span>
+              </button>
+              <div class="faq-answer">
+                When you select Emergency Booking, our algorithm instantly alerts and auto-dispatches the highest-rated active technician located within 3km for immediate arrival.
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Bottom Action CTA -->
+        <div style="text-align:center; padding:1.5rem; background:linear-gradient(135deg, #eff6ff 0%, #ede9fe 100%); border-radius:1.25rem; border:1px solid #c7d2fe; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+          <div style="text-align:left;">
+            <h4 style="font-weight:800; font-size:1.1rem; color:var(--slate-900);">Visit the Complete Customer Care Portal</h4>
+            <p style="font-size:0.8125rem; color:var(--slate-600);">View live queue status, ticket history, and direct phone lines.</p>
+          </div>
+          <a href="pages/customer-care.html" style="padding:0.75rem 1.5rem; border-radius:0.75rem; background:#7c3aed; color:#fff; font-weight:700; text-decoration:none; font-size:0.9rem; box-shadow:0 4px 14px rgba(124,58,237,0.3); display:inline-flex; align-items:center; gap:0.5rem;">
+            Open Care Dashboard →
+          </a>
+        </div>
+      </section>
+
     </div>
+  </div>
+
+  <!-- Toast Notification element -->
+  <div id="action-toast">
+    <span id="toast-icon">✨</span>
+    <span id="toast-msg">Card color updated</span>
   </div>
 
   <script>
@@ -214,6 +1052,318 @@
       }
       return true;
     }
+
+    // Theme Palette Definitions
+    var themeColors = {
+      blue: {
+        name: 'Blue',
+        primary: '#2563eb',
+        accentLight: '#eff6ff',
+        border: '#2563eb',
+        shadow: 'rgba(37, 99, 235, 0.35)'
+      },
+      green: {
+        name: 'Green',
+        primary: '#059669',
+        accentLight: '#ecfdf5',
+        border: '#059669',
+        shadow: 'rgba(5, 150, 105, 0.35)'
+      },
+      emerald: {
+        name: 'Green',
+        primary: '#059669',
+        accentLight: '#ecfdf5',
+        border: '#059669',
+        shadow: 'rgba(5, 150, 105, 0.35)'
+      },
+      purple: {
+        name: 'Purple',
+        primary: '#7c3aed',
+        accentLight: '#f5f3ff',
+        border: '#7c3aed',
+        shadow: 'rgba(124, 58, 237, 0.35)'
+      },
+      orange: {
+        name: 'Orange',
+        primary: '#ea580c',
+        accentLight: '#fff7ed',
+        border: '#ea580c',
+        shadow: 'rgba(234, 88, 12, 0.35)'
+      },
+      amber: {
+        name: 'Orange',
+        primary: '#ea580c',
+        accentLight: '#fff7ed',
+        border: '#ea580c',
+        shadow: 'rgba(234, 88, 12, 0.35)'
+      },
+      pink: {
+        name: 'Pink',
+        primary: '#ec4899',
+        accentLight: '#fdf2f8',
+        border: '#ec4899',
+        shadow: 'rgba(236, 72, 153, 0.35)'
+      },
+      rose: {
+        name: 'Pink',
+        primary: '#ec4899',
+        accentLight: '#fdf2f8',
+        border: '#ec4899',
+        shadow: 'rgba(236, 72, 153, 0.35)'
+      }
+    };
+
+    var colorClasses = ['selected-blue', 'selected-green', 'selected-emerald', 'selected-purple', 'selected-orange', 'selected-amber', 'selected-pink', 'selected-rose'];
+    var currentGlobalColor = localStorage.getItem('taskstream_selected_theme_color') || 'blue';
+
+    // Interactive category selection and dynamic indicator switching
+    function selectCategoryNav(category, event) {
+      if (event) event.preventDefault();
+
+      var navLinks = ['features', 'safety', 'support'];
+      navLinks.forEach(function(cat) {
+        // Reset top navigation links to inactive
+        var el = document.getElementById('nav-' + cat);
+        if (el) {
+          el.classList.remove('active-nav-tab', 'active-features', 'active-safety', 'active-support');
+          el.classList.add('inactive-nav-tab');
+        }
+        // Reset category hub buttons to inactive
+        var catBtn = document.getElementById('cat-btn-' + cat);
+        if (catBtn) {
+          catBtn.classList.remove('active-tab', 'active-features', 'active-safety', 'active-support');
+          catBtn.classList.add('inactive-tab');
+        }
+      });
+
+      // Activate clicked tab: Highlighted in solid BLUE
+      var targetNav = document.getElementById('nav-' + category);
+      if (targetNav) {
+        targetNav.classList.remove('inactive-nav-tab');
+        targetNav.classList.add('active-nav-tab');
+      }
+      var targetCatBtn = document.getElementById('cat-btn-' + category);
+      if (targetCatBtn) {
+        targetCatBtn.classList.remove('inactive-tab');
+        targetCatBtn.classList.add('active-tab');
+      }
+
+      // Smooth scroll to the target section
+      var targetSection = document.getElementById(category);
+      if (targetSection) {
+        targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        // Highlight flash on target section using currently selected theme color
+        var palette = themeColors[currentGlobalColor] || themeColors.blue;
+        targetSection.style.transition = 'box-shadow 0.4s ease, border-color 0.4s ease';
+        var originalShadow = targetSection.style.boxShadow;
+        targetSection.style.boxShadow = '0 0 0 4px ' + palette.shadow;
+        setTimeout(function() {
+          targetSection.style.boxShadow = originalShadow;
+        }, 1200);
+      }
+
+      showToast('Switched to ' + category.toUpperCase() + ' (Tab active in BLUE)', '⚡');
+    }
+
+    // Global color palette switcher for section accent line and card styling
+    function setGlobalCardColor(colorName) {
+      var normColor = colorName.toLowerCase();
+      if (normColor === 'emerald') normColor = 'green';
+      if (normColor === 'amber') normColor = 'orange';
+      if (normColor === 'rose') normColor = 'pink';
+
+      var palette = themeColors[normColor] || themeColors.blue;
+      currentGlobalColor = normColor;
+      localStorage.setItem('taskstream_selected_theme_color', normColor);
+
+      // 1. Update document CSS root variables
+      document.documentElement.style.setProperty('--theme-accent', palette.primary);
+      document.documentElement.style.setProperty('--theme-accent-light', palette.accentLight);
+      document.documentElement.style.setProperty('--theme-accent-border', palette.border);
+      document.documentElement.style.setProperty('--theme-accent-shadow', palette.shadow);
+
+      // 2. Update color dot selection ring
+      var dots = document.querySelectorAll('.color-dot');
+      dots.forEach(function(dot) {
+        dot.classList.remove('active-dot');
+      });
+      var activeDot = document.getElementById('dot-' + normColor);
+      if (activeDot) {
+        activeDot.classList.add('active-dot');
+      }
+
+      // 3. Update all section accent lines across Features, Safety, and Support
+      var accentLines = document.querySelectorAll('.section-accent-line');
+      accentLines.forEach(function(line) {
+        line.style.backgroundColor = palette.primary;
+        line.style.boxShadow = '0 2px 10px ' + palette.shadow;
+      });
+
+      // 4. Update relevant feature card borders, active indicators and badges
+      var allCards = document.querySelectorAll('.interactive-card');
+      allCards.forEach(function(card) {
+        // Clear previous selected color classes
+        colorClasses.forEach(function(c) { card.classList.remove(c); });
+        // Apply newly selected color class
+        card.classList.add('selected-' + normColor);
+
+        // Update active status pill
+        var activePill = card.querySelector('.card-status-pill.active-pill');
+        if (activePill) {
+          activePill.style.backgroundColor = palette.primary;
+          activePill.style.color = '#ffffff';
+        }
+
+        // Update active card icon container if present
+        var iconBox = card.querySelector('.card-icon-box');
+        if (iconBox) {
+          iconBox.style.backgroundColor = palette.accentLight;
+          iconBox.style.color = palette.primary;
+        }
+
+        // Update click badge
+        var badge = card.querySelector('.card-click-badge');
+        if (badge) {
+          badge.innerHTML = '<span>✓ ' + palette.name.toUpperCase() + ' Active</span>';
+          badge.style.color = palette.primary;
+        }
+      });
+
+      showToast('Accent line & cards updated to ' + palette.name.toUpperCase() + '!', '🎨');
+    }
+
+    // On-click color toggle for individual cards (cycles through theme palette)
+    function toggleCardColor(card, defaultCategoryColor) {
+      if (!card) return;
+
+      var isDark = card.classList.contains('dark-card');
+      var preferredColor = currentGlobalColor || defaultCategoryColor || 'blue';
+      var targetClass = 'selected-' + preferredColor;
+
+      // Find current selected color class on card
+      var activeIndex = -1;
+      for (var i = 0; i < colorClasses.length; i++) {
+        if (card.classList.contains(colorClasses[i])) {
+          activeIndex = i;
+          card.classList.remove(colorClasses[i]);
+          break;
+        }
+      }
+
+      // If card already had a color, cycle to the next color! If none, apply targetClass
+      var newClass = '';
+      if (activeIndex === -1) {
+        newClass = targetClass;
+      } else {
+        var nextIndex = (activeIndex + 1) % colorClasses.length;
+        newClass = colorClasses[nextIndex];
+      }
+
+      card.classList.add(newClass);
+
+      // Micro-animation
+      card.style.transform = 'scale(0.96)';
+      setTimeout(function() {
+        card.style.transform = '';
+      }, 150);
+
+      var cleanColorName = newClass.replace('selected-', '');
+      var palette = themeColors[cleanColorName] || themeColors.blue;
+
+      // Update badge if present
+      var badge = card.querySelector('.card-click-badge');
+      if (badge) {
+        badge.innerHTML = '<span>✓ ' + palette.name.toUpperCase() + ' Active</span>';
+        badge.style.color = palette.primary;
+      }
+
+      var activePill = card.querySelector('.card-status-pill.active-pill');
+      if (activePill) {
+        activePill.style.backgroundColor = palette.primary;
+      }
+
+      // Extract card title for toast
+      var titleEl = card.querySelector('h4');
+      var cardTitle = titleEl ? titleEl.textContent : 'Card';
+      showToast('"' + cardTitle + '" color: ' + palette.name.toUpperCase(), '✨');
+    }
+
+    // FAQ Accordion toggle
+    function toggleFaq(item) {
+      var wasOpen = item.classList.contains('open');
+      var allFaqs = document.querySelectorAll('.faq-item');
+      allFaqs.forEach(function(f) { f.classList.remove('open'); });
+      if (!wasOpen) {
+        item.classList.add('open');
+      }
+    }
+
+    // Toast notification helper
+    var toastTimeout = null;
+    function showToast(message, icon) {
+      var toast = document.getElementById('action-toast');
+      var msgEl = document.getElementById('toast-msg');
+      var iconEl = document.getElementById('toast-icon');
+      if (!toast || !msgEl) return;
+
+      msgEl.textContent = message;
+      if (icon && iconEl) iconEl.textContent = icon;
+
+      toast.classList.add('show');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(function() {
+        toast.classList.remove('show');
+      }, 2600);
+    }
+
+    // Auto-update Nav link color as user scrolls through the page (IntersectionObserver)
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            var id = entry.target.id;
+            if (id === 'features' || id === 'safety' || id === 'support') {
+              var navLinks = ['features', 'safety', 'support'];
+              navLinks.forEach(function(cat) {
+                var el = document.getElementById('nav-' + cat);
+                if (el) {
+                  el.classList.remove('active-nav-tab', 'active-features', 'active-safety', 'active-support');
+                  el.classList.add('inactive-nav-tab');
+                }
+                var catBtn = document.getElementById('cat-btn-' + cat);
+                if (catBtn) {
+                  catBtn.classList.remove('active-tab', 'active-features', 'active-safety', 'active-support');
+                  catBtn.classList.add('inactive-tab');
+                }
+              });
+              var activeNav = document.getElementById('nav-' + id);
+              if (activeNav) {
+                activeNav.classList.remove('inactive-nav-tab');
+                activeNav.classList.add('active-nav-tab');
+              }
+              var activeCatBtn = document.getElementById('cat-btn-' + id);
+              if (activeCatBtn) {
+                activeCatBtn.classList.remove('inactive-tab');
+                activeCatBtn.classList.add('active-tab');
+              }
+            }
+          }
+        });
+      }, { threshold: 0.3 });
+
+      ['features', 'safety', 'support'].forEach(function(secId) {
+        var sec = document.getElementById(secId);
+        if (sec) observer.observe(sec);
+      });
+    }
+
+    // Initialize persisted color theme on page load
+    (function initColorTheme() {
+      if (currentGlobalColor && themeColors[currentGlobalColor]) {
+        setGlobalCardColor(currentGlobalColor);
+      }
+    })();
   </script>
   <!-- Firebase SDKs & Backend Helper -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

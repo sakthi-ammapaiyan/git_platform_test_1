@@ -24,6 +24,7 @@ class CustomerRegisterRequest(CustomerProfileBase):
 class WorkerRegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=120)
     phone_number: str = Field(..., min_length=10, max_length=15)
+    email: Optional[EmailStr] = None
     password: str = Field(..., min_length=6)
     confirm_password: Optional[str] = None
     service_categories: List[str] = Field(..., min_items=1)
@@ -40,20 +41,24 @@ class SendOtpRequest(BaseModel):
 
 class VerifyOtpRequest(BaseModel):
     phone_number: str = Field(..., min_length=10, max_length=15)
-    otp: str = Field(..., min_length=4, max_length=8)
+    otp: Optional[str] = None
     purpose: str = Field(default="registration")
 
 class ForgotPasswordRequest(BaseModel):
     phone_number: str = Field(..., min_length=10, max_length=15)
+    email: Optional[EmailStr] = None
 
 class ResetPasswordRequest(BaseModel):
     phone_number: str = Field(..., min_length=10, max_length=15)
-    otp: str = Field(..., min_length=4, max_length=8)
+    email: Optional[EmailStr] = None
     new_password: str = Field(..., min_length=6)
     confirm_password: str = Field(..., min_length=6)
+    otp: Optional[str] = None
 
 class LoginRequest(BaseModel):
-    phone_number: str = Field(..., min_length=10, max_length=15)
+    phone_number: Optional[str] = None
+    email: Optional[str] = None
+    identifier: Optional[str] = None
     password: str = Field(..., min_length=1)
     requested_role: Optional[UserRole] = None
 
@@ -64,6 +69,14 @@ class CheckPhoneResponse(BaseModel):
     exists: bool
     phone_number: str
     role: Optional[str] = None
+    message: str
+
+class CheckEmailRequest(BaseModel):
+    email: EmailStr
+
+class CheckEmailResponse(BaseModel):
+    exists: bool
+    email: str
     message: str
 
 class CustomerProfileResponse(CustomerProfileBase):

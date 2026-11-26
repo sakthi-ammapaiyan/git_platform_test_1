@@ -73,12 +73,22 @@ export interface Translations {
   statusActive: string;
   statusPending: string;
   statusSuspended: string;
+
+  // Phase 3 Extensions
+  welfareManagement: string;
+  insurancePolicy: string;
+  grievances: string;
+  cooperatives: string;
+  aiPricing: string;
+  reportsAndAnalytics: string;
+  digitalReceipt: string;
+  invoice: string;
 }
 
 const translations: Record<Language, Translations> = {
   en: {
-    appName: 'TaskStream',
-    tagline: 'Secure Digital Service Marketplace',
+    appName: 'Sakthi Seva',
+    tagline: 'Cooperative Gig Services Platform',
     login: 'Login',
     register: 'Register',
     logout: 'Sign Out',
@@ -87,16 +97,16 @@ const translations: Record<Language, Translations> = {
     switchLang: 'தமிழ்',
 
     // Login
-    loginTitle: 'Secure Mobile Sign In',
-    loginSubtitle: 'Enter your registered mobile number to receive a verified SMS OTP.',
-    mobileLabel: 'Mobile Phone Number',
-    mobilePlaceholder: '98765 43210',
-    continueBtn: 'Continue to SMS OTP',
-    newUserPrompt: 'New to TaskStream?',
+    loginTitle: 'Secure Password Sign In',
+    loginSubtitle: 'Enter your registered mobile or email to access your account.',
+    mobileLabel: 'Mobile / Email Identifier',
+    mobilePlaceholder: '9876543210 or user@example.com',
+    continueBtn: 'Sign In with Password',
+    newUserPrompt: 'New to Sakthi Seva?',
     createAccountLink: 'Register as New User',
-    phoneRequired: 'Please enter your mobile phone number.',
-    invalidPhone: 'Please enter a valid 10-digit mobile number.',
-    accountNotFound: 'No registered account found with this mobile number. Please register first.',
+    phoneRequired: 'Please enter your identifier.',
+    invalidPhone: 'Please enter a valid mobile number or email.',
+    accountNotFound: 'No registered account found with this identifier. Please register first.',
 
     // Register
     registerTitle: 'Create Verified Account',
@@ -116,7 +126,7 @@ const translations: Record<Language, Translations> = {
     alreadyHaveAccount: 'Already have an account?',
     nameRequired: 'Full name is required.',
     termsRequired: 'You must agree to the Terms of Service to continue.',
-    duplicateAccount: 'An account is already registered with this mobile number. Please sign in.',
+    duplicateAccount: 'This mobile number is already registered. Please log in using your existing account.',
 
     // OTP
     verifyOtpTitle: 'Verify SMS Code',
@@ -146,11 +156,21 @@ const translations: Record<Language, Translations> = {
     suspendedDesc: 'Your account access has been restricted by an administrator. Please reach out to customer care.',
     statusActive: 'Active',
     statusPending: 'Pending',
-    statusSuspended: 'Suspended'
+    statusSuspended: 'Suspended',
+
+    // Phase 3 Extensions
+    welfareManagement: 'Worker Welfare Management',
+    insurancePolicy: 'Accidental & Medical Insurance',
+    grievances: 'Grievance Redressal',
+    cooperatives: 'Cooperative Societies',
+    aiPricing: 'AI Pricing Assistance',
+    reportsAndAnalytics: 'Advanced Reports & Export',
+    digitalReceipt: 'Digital Receipt',
+    invoice: 'Tax Invoice'
   },
   ta: {
-    appName: 'டாஸ்க்ஸ்ட்ரீம்',
-    tagline: 'பாதுகாப்பான டிஜிட்டல் சேவை சந்தை',
+    appName: 'சக்தி சேவா',
+    tagline: 'தொழிலாளர் கூட்டுறவு டிஜிட்டல் சேவை தளம்',
     login: 'உள்நுழைவு',
     register: 'பதிவு செய்ய',
     logout: 'வெளியேறு',
@@ -218,7 +238,17 @@ const translations: Record<Language, Translations> = {
     suspendedDesc: 'உங்கள் கணக்கு நிர்வாகியால் தற்காலிகமாக இடைநிறுத்தப்பட்டுள்ளது. வாடிக்கையாளர் சேவையைத் தொடர்பு கொள்ளவும்.',
     statusActive: 'செயலில்',
     statusPending: 'காத்திருப்பு',
-    statusSuspended: 'இடைநிறுத்தப்பட்டது'
+    statusSuspended: 'இடைநிறுத்தப்பட்டது',
+
+    // Phase 3 Extensions
+    welfareManagement: 'தொழிலாளர் நல மேலாண்மை',
+    insurancePolicy: 'விபத்து மற்றும் மருத்துவக் காப்பீடு',
+    grievances: 'குறைதீர்ப்பு மன்றம்',
+    cooperatives: 'கூட்டுறவு சங்கங்கள்',
+    aiPricing: 'AI விலை வழிகாட்டி',
+    reportsAndAnalytics: 'மேம்பட்ட அறிக்கைகள் மற்றும் ஏற்றுமதி',
+    digitalReceipt: 'டிஜிட்டல் ரசீது',
+    invoice: 'வரி விலைப்பட்டியல்'
   }
 };
 

@@ -1,4 +1,13 @@
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file immediately
+env_path = os.path.join(os.path.dirname(__file__), ".env")
+if os.path.exists(env_path):
+    load_dotenv(env_path)
+else:
+    load_dotenv()
+
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -9,6 +18,10 @@ class Settings(BaseSettings):
         "postgresql+psycopg2://postgres:postgres@localhost:5432/sakthi_seva_db"
     )
     FIREBASE_CREDENTIALS_PATH: str = os.getenv("FIREBASE_CREDENTIALS_PATH", "serviceAccountKey.json")
+    STRIPE_PUBLISHABLE_KEY: str = os.getenv("STRIPE_PUBLISHABLE_KEY", "pk_test_51SakthiSevaDemoKey2026StripePublic")
+    STRIPE_SECRET_KEY: str = os.getenv("STRIPE_SECRET_KEY", "sk_test_51SakthiSevaDemoKey2026StripeSecret")
+    STRIPE_WEBHOOK_SECRET: str = os.getenv("STRIPE_WEBHOOK_SECRET", "whsec_sakthi_seva_stripe_webhook_2026")
+    STRIPE_CURRENCY: str = os.getenv("STRIPE_CURRENCY", "inr")
     CORS_ORIGINS: list[str] = ["*"]
 
     class Config:

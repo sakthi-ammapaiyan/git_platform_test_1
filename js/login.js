@@ -182,6 +182,15 @@ if (isRegisteredRedirect) {
   }
 }
 
+// Auto-open forgot password modal if requested via URL
+if (params.get('forgot') === 'true') {
+  setTimeout(function () {
+    if (typeof openForgotPasswordModal === 'function') {
+      openForgotPasswordModal();
+    }
+  }, 100);
+}
+
 // ---- Validation helpers ----
 function showFieldError(id, msg) {
   var el = document.getElementById(id);
@@ -303,145 +312,13 @@ window.quickLogin = async function(targetRole) {
   await performLogin(targetRole, demo.mobile, demo.pw);
 };
 
-// ---- Login Method Management (Password vs OTP) ----
+// ---- Direct Password Login (No OTP Required) ----
 var currentLoginMethod = 'password';
-var loginOtpTimer = null;
-var currentLoginSimulatedOtp = '123456';
 
 window.switchLoginMethod = function(method) {
-  currentLoginMethod = method;
-  var pwTab = document.getElementById('method-tab-pw');
-  var otpTab = document.getElementById('method-tab-otp');
-  var pwContainer = document.getElementById('password-field-container');
-  var otpContainer = document.getElementById('otp-field-container');
-  var submitBtn = document.getElementById('submit-btn');
-
-  clearError();
-
-  if (method === 'password') {
-    if (pwTab) {
-      pwTab.style.borderBottomColor = 'var(--brand, #2563eb)';
-      pwTab.style.color = 'var(--brand, #2563eb)';
-    }
-    if (otpTab) {
-      otpTab.style.borderBottomColor = 'transparent';
-      otpTab.style.color = 'var(--slate-500)';
-    }
-    if (pwContainer) pwContainer.style.display = 'block';
-    if (otpContainer) otpContainer.style.display = 'none';
-    if (submitBtn) submitBtn.textContent = roleConfigs[role].btnText;
-  } else {
-    if (otpTab) {
-      otpTab.style.borderBottomColor = 'var(--brand, #2563eb)';
-      otpTab.style.color = 'var(--brand, #2563eb)';
-    }
-    if (pwTab) {
-      pwTab.style.borderBottomColor = 'transparent';
-      pwTab.style.color = 'var(--slate-500)';
-    }
-    if (pwContainer) pwContainer.style.display = 'none';
-    if (otpContainer) otpContainer.style.display = 'block';
-    if (submitBtn) submitBtn.textContent = 'Verify OTP & Log In →';
-  }
+  // OTP login disabled: platform uses direct secure password login
+  currentLoginMethod = 'password';
 };
-
-window.sendLoginOtp = async function() {
-  clearError();
-  hideError('mobile-error');
-
-  var mobileVal = mobileInput ? mobileInput.value.trim() : '';
-  if (!mobileVal || mobileVal.length !== 10) {
-    showFieldError('mobile-error', 'Please enter your 10-digit registered mobile number first.');
-    return;
-  }
-
-  // Strict check: User must be registered!
-  var isRegistered = (typeof isMobileRegistered === 'function') ? isMobileRegistered(mobileVal) : true;
-  if (!isRegistered) {
-    showError('❌ Account with mobile +91 ' + mobileVal + ' is NOT registered. First register, then only login!', true);
-    return;
-  }
-
-  var sendBtn = document.getElementById('login-send-otp-btn');
-  if (sendBtn) {
-    sendBtn.disabled = true;
-    sendBtn.textContent = 'Verifying & Sending OTP...';
-  }
-
-  try {
-    var res = await sendOtp(mobileVal, 'login');
-    currentLoginSimulatedOtp = res.otp || '123456';
-
-    var simEl = document.getElementById('login-simulated-otp-code');
-    if (simEl) simEl.textContent = currentLoginSimulatedOtp;
-
-    var sendBox = document.getElementById('login-otp-send-box');
-    var verifyBox = document.getElementById('login-otp-verify-box');
-    if (sendBox) sendBox.style.display = 'none';
-    if (verifyBox) verifyBox.style.display = 'block';
-
-    var otpInput = document.getElementById('login-otp-input');
-    if (otpInput) {
-      otpInput.value = '';
-      setTimeout(function() { otpInput.focus(); }, 100);
-    }
-
-    startLoginOtpCountdown(30);
-
-  } catch (err) {
-    if (sendBtn) {
-      sendBtn.disabled = false;
-      sendBtn.textContent = '📲 Send Login OTP →';
-    }
-    showError(err.message || 'Failed to send login OTP.');
-  }
-};
-
-window.autofillLoginOtp = function() {
-  var input = document.getElementById('login-otp-input');
-  if (input) {
-    input.value = currentLoginSimulatedOtp;
-    input.focus();
-  }
-};
-
-window.resetLoginOtp = function() {
-  var sendBox = document.getElementById('login-otp-send-box');
-  var verifyBox = document.getElementById('login-otp-verify-box');
-  if (sendBox) sendBox.style.display = 'block';
-  if (verifyBox) verifyBox.style.display = 'none';
-  var sendBtn = document.getElementById('login-send-otp-btn');
-  if (sendBtn) {
-    sendBtn.disabled = false;
-    sendBtn.textContent = '📲 Send Login OTP →';
-  }
-  if (loginOtpTimer) clearInterval(loginOtpTimer);
-};
-
-function startLoginOtpCountdown(seconds) {
-  if (loginOtpTimer) clearInterval(loginOtpTimer);
-  var resendBtn = document.getElementById('login-resend-otp-btn');
-  if (!resendBtn) return;
-
-  var count = seconds;
-  resendBtn.disabled = true;
-  resendBtn.style.color = 'var(--slate-400)';
-  resendBtn.style.cursor = 'not-allowed';
-  resendBtn.textContent = 'Resend in ' + count + 's';
-
-  loginOtpTimer = setInterval(function () {
-    count--;
-    if (count > 0) {
-      resendBtn.textContent = 'Resend in ' + count + 's';
-    } else {
-      clearInterval(loginOtpTimer);
-      resendBtn.disabled = false;
-      resendBtn.style.color = 'var(--brand, #2563eb)';
-      resendBtn.style.cursor = 'pointer';
-      resendBtn.textContent = '🔄 Resend OTP';
-    }
-  }, 1000);
-}
 
 // ---- Form Submission Event ----
 document.getElementById('login-form').addEventListener('submit', async function (e) {
@@ -459,41 +336,6 @@ document.getElementById('login-form').addEventListener('submit', async function 
     return;
   }
 
-  var submitBtn = document.getElementById('submit-btn');
-
-  if (currentLoginMethod === 'otp') {
-    var otpInput = document.getElementById('login-otp-input');
-    var otpVal = otpInput ? otpInput.value.trim() : '';
-
-    if (!otpVal || otpVal.length !== 6) {
-      showError('Please enter the 6-digit OTP code sent to your phone.');
-      return;
-    }
-
-    isSubmitting = true;
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Verifying OTP & Logging in...';
-    }
-
-    try {
-      var session = await loginUserWithOtp(role, mobileVal, otpVal);
-      var targetRole = session.role || role;
-      if (targetRole === 'customer') window.location.href = 'customer.html';
-      else if (targetRole === 'worker') window.location.href = 'worker.html';
-      else if (targetRole === 'admin') window.location.href = 'admin.html';
-      else window.location.href = 'customer.html';
-    } catch (err) {
-      isSubmitting = false;
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Verify OTP & Log In →';
-      }
-      showError(err.message || 'OTP verification failed.');
-    }
-    return;
-  }
-
   // Password Method
   var passwordVal = pwInput ? pwInput.value.trim() : '';
   if (!passwordVal || passwordVal.length < 6) {
@@ -506,22 +348,13 @@ document.getElementById('login-form').addEventListener('submit', async function 
   isSubmitting = false;
 });
 
-// ---- Forgot Password Modal Handlers ----
-var forgotOtpTimer = null;
-var forgotTargetMobile = '';
-var currentForgotSimulatedOtp = '123456';
-
+// ---- Forgot Password Modal Handlers (Direct Reset, No OTP Required) ----
 window.openForgotPasswordModal = function() {
   var modal = document.getElementById('forgot-password-modal');
   if (modal) modal.style.display = 'flex';
   
   var err = document.getElementById('forgot-modal-error');
   if (err) err.style.display = 'none';
-  
-  var step1 = document.getElementById('forgot-step-1');
-  var step2 = document.getElementById('forgot-step-2');
-  if (step1) step1.style.display = 'block';
-  if (step2) step2.style.display = 'none';
   
   var mobileIn = document.getElementById('forgot-mobile-input');
   var curVal = (mobileInput ? mobileInput.value.trim() : '');
@@ -534,125 +367,24 @@ window.openForgotPasswordModal = function() {
 window.closeForgotPasswordModal = function() {
   var modal = document.getElementById('forgot-password-modal');
   if (modal) modal.style.display = 'none';
-  if (forgotOtpTimer) clearInterval(forgotOtpTimer);
 };
 
-window.backToForgotStep1 = function() {
-  var step1 = document.getElementById('forgot-step-1');
-  var step2 = document.getElementById('forgot-step-2');
-  if (step1) step1.style.display = 'block';
-  if (step2) step2.style.display = 'none';
-  var err = document.getElementById('forgot-modal-error');
-  if (err) err.style.display = 'none';
-};
+window.handleDirectResetPassword = async function(e) {
+  if (e) e.preventDefault();
 
-window.handleSendForgotOtp = async function() {
-  var err = document.getElementById('forgot-modal-error');
-  if (err) err.style.display = 'none';
-
-  var mobileIn = document.getElementById('forgot-mobile-input');
-  var mobile = mobileIn ? mobileIn.value.trim().replace(/\D/g, '') : '';
-
-  if (!mobile || mobile.length !== 10) {
-    if (err) {
-      err.textContent = 'Please enter a valid 10-digit registered mobile number.';
-      err.style.display = 'block';
-    }
-    return;
-  }
-
-  forgotTargetMobile = mobile;
-  var sendBtn = document.getElementById('forgot-send-otp-btn');
-  if (sendBtn) {
-    sendBtn.disabled = true;
-    sendBtn.textContent = 'Sending OTP...';
-  }
-
-  try {
-    var res = await sendForgotPasswordOtp(mobile);
-    currentForgotSimulatedOtp = res.sandboxOtp || '123456';
-
-    var simEl = document.getElementById('forgot-simulated-otp-code');
-    if (simEl) simEl.textContent = currentForgotSimulatedOtp;
-
-    var span = document.getElementById('forgot-target-mobile-span');
-    if (span) span.textContent = mobile;
-
-    var step1 = document.getElementById('forgot-step-1');
-    var step2 = document.getElementById('forgot-step-2');
-    if (step1) step1.style.display = 'none';
-    if (step2) step2.style.display = 'block';
-
-    var otpInput = document.getElementById('forgot-otp-input');
-    if (otpInput) {
-      otpInput.value = '';
-      setTimeout(function() { otpInput.focus(); }, 100);
-    }
-
-    startForgotOtpTimer(60);
-
-    if (sendBtn) {
-      sendBtn.disabled = false;
-      sendBtn.textContent = 'Send Verification OTP →';
-    }
-  } catch (e) {
-    if (sendBtn) {
-      sendBtn.disabled = false;
-      sendBtn.textContent = 'Send Verification OTP →';
-    }
-    if (err) {
-      err.textContent = e.message || 'Failed to send OTP.';
-      err.style.display = 'block';
-    }
-  }
-};
-
-window.autofillForgotOtp = function() {
-  var otpInput = document.getElementById('forgot-otp-input');
-  if (otpInput) {
-    otpInput.value = currentForgotSimulatedOtp;
-    otpInput.focus();
-  }
-};
-
-function startForgotOtpTimer(seconds) {
-  if (forgotOtpTimer) clearInterval(forgotOtpTimer);
-  var resendBtn = document.getElementById('forgot-resend-btn');
-  if (!resendBtn) return;
-
-  var count = seconds;
-  resendBtn.disabled = true;
-  resendBtn.style.color = 'var(--slate-400)';
-  resendBtn.style.cursor = 'not-allowed';
-  resendBtn.textContent = 'Resend in ' + count + 's';
-
-  forgotOtpTimer = setInterval(function() {
-    count--;
-    if (count > 0) {
-      resendBtn.textContent = 'Resend in ' + count + 's';
-    } else {
-      clearInterval(forgotOtpTimer);
-      resendBtn.disabled = false;
-      resendBtn.style.color = 'var(--brand, #2563eb)';
-      resendBtn.style.cursor = 'pointer';
-      resendBtn.textContent = '🔄 Resend OTP';
-    }
-  }, 1000);
-}
-
-window.handleResetPasswordSubmit = async function() {
   var err = document.getElementById('forgot-modal-error');
   var matchErr = document.getElementById('forgot-match-error');
   if (err) err.style.display = 'none';
   if (matchErr) matchErr.style.display = 'none';
 
-  var otpVal = document.getElementById('forgot-otp-input').value.trim();
-  var newPw = document.getElementById('forgot-new-password').value;
-  var confirmPw = document.getElementById('forgot-confirm-password').value;
+  var mobileIn = document.getElementById('forgot-mobile-input');
+  var mobile = mobileIn ? mobileIn.value.trim().replace(/\D/g, '') : '';
+  var newPw = document.getElementById('forgot-new-password') ? document.getElementById('forgot-new-password').value : '';
+  var confirmPw = document.getElementById('forgot-confirm-password') ? document.getElementById('forgot-confirm-password').value : '';
 
-  if (!otpVal || otpVal.length !== 6) {
+  if (!mobile || mobile.length !== 10) {
     if (err) {
-      err.textContent = 'Please enter the 6-digit OTP sent to your phone.';
+      err.textContent = 'Please enter a valid 10-digit registered mobile number.';
       err.style.display = 'block';
     }
     return;
@@ -674,28 +406,27 @@ window.handleResetPasswordSubmit = async function() {
   var submitBtn = document.getElementById('forgot-submit-btn');
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Verifying OTP & Updating Password...';
+    submitBtn.textContent = 'Updating Password...';
   }
 
   try {
-    var res = await resetPassword(forgotTargetMobile, otpVal, newPw, confirmPw);
-    closeForgotPasswordModal();
+    await resetPassword(mobile, null, newPw, confirmPw);
 
     // Show success modal
+    closeForgotPasswordModal();
     var successModal = document.getElementById('forgot-success-modal');
     if (successModal) successModal.style.display = 'flex';
 
-    // Clear password inputs and set prefill
+    if (mobileInput) mobileInput.value = mobile;
     if (pwInput) pwInput.value = '';
-    if (mobileInput) mobileInput.value = forgotTargetMobile;
 
-  } catch (e) {
+  } catch (errRes) {
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Set New Password & Continue →';
     }
     if (err) {
-      err.textContent = e.message || 'Password reset failed.';
+      err.textContent = errRes.message || 'Password reset failed. Please verify your mobile number.';
       err.style.display = 'block';
     }
   }

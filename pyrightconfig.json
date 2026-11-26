@@ -1,0 +1,10 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "extraPaths": [
+    "fastapi_backend"
+  ],
+  "include": [
+    "fastapi_backend"
+  ]
+}

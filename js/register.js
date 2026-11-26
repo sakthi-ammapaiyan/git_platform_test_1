@@ -247,7 +247,7 @@ function showDuplicatePhoneModal(mobile) {
   var modal = document.getElementById('duplicate-phone-modal');
   var msg = document.getElementById('duplicate-phone-message');
   if (msg) {
-    msg.textContent = 'This mobile number is already registered. Please log in with your existing account.';
+    msg.textContent = 'This mobile number is already registered. Please log in using your existing account.';
   }
   if (modal) modal.style.display = 'flex';
 }
@@ -264,186 +264,7 @@ window.redirectToLoginWithRegisteredMobile = function () {
   window.location.href = 'login.html?role=' + encodeURIComponent(regRole || 'customer') + '&registered=true&mobile=' + encodeURIComponent(targetMobile);
 };
 
-// Inline Mobile OTP Verification State
-var isInlineMobileVerified = false;
-var inlineOtpTimer = null;
-var currentInlineOtp = '123456';
-
-window.handleSendInlineOtp = async function () {
-  clearError();
-  hideError('mobile-error');
-  var errEl = document.getElementById('inline-otp-error');
-  if (errEl) errEl.style.display = 'none';
-
-  var mobileVal = document.getElementById('reg-mobile').value.trim();
-  if (!mobileVal || mobileVal.length !== 10) {
-    showFieldError('mobile-error', 'Please enter your 10-digit mobile number before sending OTP.');
-    return;
-  }
-
-  var sendBtn = document.getElementById('reg-send-otp-btn');
-  if (sendBtn) {
-    sendBtn.disabled = true;
-    sendBtn.textContent = 'Sending...';
-  }
-
-  // 1. Check for duplicate mobile number across ALL roles
-  try {
-    if (typeof checkMobileRegistered === 'function') {
-      var check = await checkMobileRegistered(mobileVal);
-      if (check.exists) {
-        if (sendBtn) {
-          sendBtn.disabled = false;
-          sendBtn.textContent = 'Send OTP';
-        }
-        showDuplicatePhoneModal(mobileVal);
-        return;
-      }
-    }
-  } catch (chkErr) {
-    console.warn('Duplicate check warning:', chkErr);
-  }
-
-  try {
-    var res = await sendOtp(mobileVal, 'register');
-    currentInlineOtp = res.otp || '123456';
-
-    var simEl = document.getElementById('inline-simulated-otp');
-    if (simEl) simEl.textContent = currentInlineOtp;
-
-    var phoneEl = document.getElementById('inline-target-phone');
-    if (phoneEl) phoneEl.textContent = mobileVal;
-
-    var box = document.getElementById('inline-otp-box');
-    if (box) box.style.display = 'block';
-
-    var input = document.getElementById('inline-otp-input');
-    if (input) {
-      input.value = '';
-      setTimeout(function () { input.focus(); }, 100);
-    }
-
-    startInlineOtpTimer(30);
-
-    if (sendBtn) {
-      sendBtn.disabled = false;
-      sendBtn.textContent = 'Resend';
-    }
-  } catch (err) {
-    if (sendBtn) {
-      sendBtn.disabled = false;
-      sendBtn.textContent = 'Send OTP';
-    }
-    if (err.code === 'auth/already-registered' || (err.message && err.message.indexOf('already registered') !== -1)) {
-      showDuplicatePhoneModal(mobileVal);
-    } else {
-      showError(err.message || 'Failed to send OTP.');
-    }
-  }
-};
-
-window.autofillInlineOtp = function () {
-  var input = document.getElementById('inline-otp-input');
-  if (input) {
-    input.value = currentInlineOtp;
-    input.focus();
-  }
-};
-
-window.handleVerifyInlineOtp = async function () {
-  var mobileVal = document.getElementById('reg-mobile').value.trim();
-  var input = document.getElementById('inline-otp-input');
-  var otpVal = input ? input.value.trim() : '';
-  var errEl = document.getElementById('inline-otp-error');
-  var verifyBtn = document.getElementById('inline-verify-btn');
-
-  if (errEl) errEl.style.display = 'none';
-
-  if (!otpVal || otpVal.length !== 6) {
-    if (errEl) {
-      errEl.textContent = 'Please enter the 6-digit OTP code.';
-      errEl.style.display = 'block';
-    }
-    return;
-  }
-
-  if (verifyBtn) {
-    verifyBtn.disabled = true;
-    verifyBtn.textContent = 'Verifying...';
-  }
-
-  try {
-    var ver = await verifyOtp(mobileVal, otpVal);
-    if (!ver.success) {
-      if (errEl) {
-        errEl.textContent = ver.message || 'Invalid or expired OTP.';
-        errEl.style.display = 'block';
-      }
-      if (verifyBtn) {
-        verifyBtn.disabled = false;
-        verifyBtn.textContent = 'Verify OTP';
-      }
-      return;
-    }
-
-    // Successfully verified!
-    isInlineMobileVerified = true;
-    var box = document.getElementById('inline-otp-box');
-    if (box) box.style.display = 'none';
-
-    var badge = document.getElementById('mobile-verified-badge');
-    if (badge) badge.style.display = 'inline-block';
-
-    var sendBtn = document.getElementById('reg-send-otp-btn');
-    if (sendBtn) {
-      sendBtn.textContent = '✓ Verified';
-      sendBtn.disabled = true;
-      sendBtn.style.background = '#059669';
-    }
-
-    var submitBtn = document.getElementById('reg-submit-btn');
-    if (submitBtn) {
-      submitBtn.textContent = 'Complete Registration & Go to Login →';
-    }
-
-  } catch (e) {
-    if (verifyBtn) {
-      verifyBtn.disabled = false;
-      verifyBtn.textContent = 'Verify OTP';
-    }
-    if (errEl) {
-      errEl.textContent = 'Verification error. Please try again.';
-      errEl.style.display = 'block';
-    }
-  }
-};
-
-function startInlineOtpTimer(seconds) {
-  if (inlineOtpTimer) clearInterval(inlineOtpTimer);
-  var resendBtn = document.getElementById('inline-resend-btn');
-  if (!resendBtn) return;
-
-  var count = seconds;
-  resendBtn.disabled = true;
-  resendBtn.style.color = 'var(--slate-400)';
-  resendBtn.style.cursor = 'not-allowed';
-  resendBtn.textContent = 'Resend in ' + count + 's';
-
-  inlineOtpTimer = setInterval(function () {
-    count--;
-    if (count > 0) {
-      resendBtn.textContent = 'Resend in ' + count + 's';
-    } else {
-      clearInterval(inlineOtpTimer);
-      resendBtn.disabled = false;
-      resendBtn.style.color = 'var(--brand, #2563eb)';
-      resendBtn.style.cursor = 'pointer';
-      resendBtn.textContent = '🔄 Resend OTP';
-    }
-  }, 1000);
-}
-
-// Form Submission Event
+// Form Submission Event (No OTP Required)
 document.getElementById('register-form').addEventListener('submit', async function (e) {
   e.preventDefault();
   if (isSubmitting) return;
@@ -468,13 +289,6 @@ document.getElementById('register-form').addEventListener('submit', async functi
     hasError = true;
   }
 
-  // Enforce Mobile OTP Verification first!
-  if (!isInlineMobileVerified) {
-    showError('⚠️ Please verify your mobile number with OTP first. Tap "Send OTP" to continue.');
-    handleSendInlineOtp();
-    return;
-  }
-
   if (!nameVal || nameVal.length < 2) {
     showFieldError('name-error', 'Please enter your full name (minimum 2 letters).');
     hasError = true;
@@ -497,14 +311,73 @@ document.getElementById('register-form').addEventListener('submit', async functi
 
   if (hasError) return;
 
+  // Duplicate Check across ALL roles before registration
+  try {
+    if (typeof checkMobileRegistered === 'function') {
+      var check = await checkMobileRegistered(mobileVal);
+      if (check.exists) {
+        showDuplicatePhoneModal(mobileVal);
+        return;
+      }
+    }
+  } catch (chkErr) {
+    console.warn('Duplicate mobile check notice:', chkErr);
+  }
+
   isSubmitting = true;
   var submitBtn = document.getElementById('reg-submit-btn');
   submitBtn.disabled = true;
-  submitBtn.textContent = 'Completing Registration & Opening Login...';
+  submitBtn.textContent = 'Registering Account & Opening Login...';
 
   try {
     var skillsToSave = (regRole === 'worker') ? [selectedSkill] : [];
-    await registerUser(regRole, nameVal, mobileVal, pwVal, skillsToSave);
+    
+    if (typeof registerUser === 'function') {
+      await registerUser(regRole, nameVal, mobileVal, pwVal, skillsToSave);
+    } else if (typeof window.registerUser === 'function') {
+      await window.registerUser(regRole, nameVal, mobileVal, pwVal, skillsToSave);
+    } else {
+      // Direct registration fallback connecting to FastAPI backend
+      var backendBase = 'http://localhost:8000';
+      var regEndpoint = regRole === 'worker' ? '/api/auth/register-worker' : '/api/auth/register-customer';
+      var cleanMob = mobileVal.replace(/\D/g, '').slice(-10);
+      var regBody = {
+        full_name: nameVal,
+        phone_number: cleanMob,
+        password: pwVal,
+        confirm_password: pwVal
+      };
+      if (regRole === 'worker') {
+        regBody.service_categories = skillsToSave.length > 0 ? skillsToSave : ['Plumber'];
+        regBody.skills_description = 'Service Provider on Sakthi Seva';
+        regBody.service_area = 'Coimbatore';
+        regBody.experience_years = 2;
+      } else {
+        regBody.address = 'Coimbatore, Tamil Nadu';
+        regBody.city = 'Coimbatore';
+      }
+
+      var regResp = await fetch(backendBase + regEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(regBody)
+      });
+
+      if (!regResp.ok) {
+        var errJson = await regResp.json().catch(function () { return {}; });
+        if (regResp.status === 409) {
+          throw { code: 'auth/already-registered', message: errJson.detail || 'This mobile number is already registered.' };
+        }
+        throw new Error(errJson.detail || 'Registration failed.');
+      }
+
+      var regData = await regResp.json();
+      if (regData.access_token) {
+        localStorage.setItem('sakthi_seva_auth_token', regData.access_token);
+      }
+      localStorage.setItem('taskstream_has_registered', 'true');
+      localStorage.setItem('taskstream_last_registered_mobile', cleanMob);
+    }
 
     // Hide form & show success banner
     document.getElementById('register-form').style.display = 'none';
@@ -523,7 +396,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
   } catch (err) {
     isSubmitting = false;
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Complete Registration & Go to Login →';
+    submitBtn.textContent = regRole === 'worker' ? 'Register as Service Worker →' : 'Register as Customer →';
     if (err.code === 'auth/already-registered' || (err.message && err.message.indexOf('already registered') !== -1)) {
       showDuplicatePhoneModal(mobileVal);
     } else {

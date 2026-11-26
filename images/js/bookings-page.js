@@ -53,6 +53,20 @@ function renderBookings() {
     var isCompleted = b.status === 'Completed';
     var row = document.createElement('div');
     row.className = 'booking-row';
+    var prof = (typeof getEligibleProfessionForSkill === 'function')
+      ? getEligibleProfessionForSkill(b.task || b.skill)
+      : (b.worker_profession || b.profession || b.skill || 'Worker');
+    if (prof === 'Technician' && b.task && !/tech|appliance|ac|laptop/.test(b.task.toLowerCase())) {
+      prof = b.skill || 'Worker';
+    }
+    var workerName = b.worker_name || b.workerName || b.worker;
+    if (prof === 'Painter' && (!workerName || workerName === 'Technician' || workerName === 'Assigning…')) {
+      workerName = 'Sarathi (Painter)';
+    } else if (prof === 'Carpenter' && (!workerName || workerName.indexOf('Arun') >= 0 || workerName === 'Assigning…')) {
+      workerName = 'Sarathi (Carpenter)';
+    } else if (!workerName) {
+      workerName = 'Assigning ' + prof + '…';
+    }
     row.innerHTML =
       '<div style="display:flex; gap:1rem;">' +
         '<div style="width:3rem; height:3rem; border-radius:0.75rem; display:flex; align-items:center; justify-content:center; font-weight:700;' +
@@ -60,7 +74,7 @@ function renderBookings() {
         '">' + initials(b.skill) + '</div>' +
         '<div>' +
           '<h3 style="font-weight:700;">' + b.task + '</h3>' +
-          '<p style="font-size:0.75rem; color:var(--slate-500);">Technician: ' + b.worker + ' • ' + b.when + '</p>' +
+          '<p style="font-size:0.75rem; color:var(--slate-500);">' + prof + ': ' + workerName + ' • ' + (b.when || b.time_slot || '09:00 AM') + '</p>' +
         '</div>' +
       '</div>' +
       '<div class="booking-actions" style="display:flex; align-items:center; gap:1rem; margin-top:1rem;">' +

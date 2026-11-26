@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func
 
 try:
     from database import get_db
@@ -10,7 +11,8 @@ try:
     from schemas import (
         CustomerRegisterRequest, WorkerRegisterRequest, UserResponse,
         SendOtpRequest, VerifyOtpRequest, ForgotPasswordRequest, ResetPasswordRequest,
-        LoginRequest, AuthTokenResponse, StatusResponse, CheckPhoneRequest, CheckPhoneResponse
+        LoginRequest, AuthTokenResponse, StatusResponse, CheckPhoneRequest, CheckPhoneResponse,
+        CheckEmailRequest, CheckEmailResponse
     )
     from auth_middleware import get_current_user, security
     from security import (
@@ -25,7 +27,8 @@ except ImportError:
     from fastapi_backend.schemas import (
         CustomerRegisterRequest, WorkerRegisterRequest, UserResponse,
         SendOtpRequest, VerifyOtpRequest, ForgotPasswordRequest, ResetPasswordRequest,
-        LoginRequest, AuthTokenResponse, StatusResponse, CheckPhoneRequest, CheckPhoneResponse
+        LoginRequest, AuthTokenResponse, StatusResponse, CheckPhoneRequest, CheckPhoneResponse,
+        CheckEmailRequest, CheckEmailResponse
     )
     from fastapi_backend.auth_middleware import get_current_user, security
     from fastapi_backend.security import (
@@ -47,7 +50,7 @@ def check_phone_number(req: CheckPhoneRequest, db: Session = Depends(get_db)):
             exists=True,
             phone_number=clean_phone,
             role=user.role.value,
-            message="This mobile number is already registered. Please log in with your existing account."
+            message="This mobile number is already registered. Please log in using your existing account."
         )
     return CheckPhoneResponse(
         exists=False,
@@ -56,148 +59,60 @@ def check_phone_number(req: CheckPhoneRequest, db: Session = Depends(get_db)):
         message="Mobile number is available for registration."
     )
 
+@router.post("/check-email", response_model=CheckEmailResponse)
+def check_email_address(req: CheckEmailRequest, db: Session = Depends(get_db)):
+    """Check if an email address is already registered across ANY role."""
+    clean_email = req.email.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == clean_email).first()
+    if user:
+        return CheckEmailResponse(
+            exists=True,
+            email=clean_email,
+            message="This email address is already registered. Please log in using your existing account."
+        )
+    return CheckEmailResponse(
+        exists=False,
+        email=clean_email,
+        message="Email address is available for registration."
+    )
+
 @router.post("/send-otp", response_model=StatusResponse)
 def send_otp(req: SendOtpRequest, db: Session = Depends(get_db)):
     """
-    Generate and send 6-digit OTP via configured SMS provider.
-    Enforces 60-second resend cooldown and protects against duplicate registrations.
+    OTP endpoint maintained for backward compatibility.
+    OTP verification is optional and no longer required on the platform.
     """
     clean_phone = normalize_phone_number(req.phone_number)
-    now = datetime.datetime.utcnow()
-
-    # 1. Duplicate check during registration
-    if req.purpose == "registration":
-        existing_user = db.query(User).filter(User.phone_number == clean_phone).first()
-        if existing_user:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="This mobile number is already registered. Please log in with your existing account."
-            )
-
-    # 2. Safe check during password reset (do NOT reveal whether mobile exists)
-    if req.purpose == "password_reset":
-        existing_user = db.query(User).filter(User.phone_number == clean_phone).first()
-        if not existing_user:
-            # Return safe generic response without generating OTP
-            return StatusResponse(
-                status="success",
-                message="If this mobile number is registered, an OTP has been sent."
-            )
-
-    # 3. Check resend cooldown (60 seconds)
-    recent_otp = (
-        db.query(OTPVerification)
-        .filter(
-            OTPVerification.phone_number == clean_phone,
-            OTPVerification.purpose == req.purpose,
-            OTPVerification.is_used == False,
-            OTPVerification.resend_available_at > now
-        )
-        .order_by(OTPVerification.created_at.desc())
-        .first()
-    )
-    if recent_otp:
-        remaining_seconds = int((recent_otp.resend_available_at - now).total_seconds())
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Please wait {max(1, remaining_seconds)} seconds before requesting a new OTP."
-        )
-
-    # 4. Generate cryptographically secure OTP
-    otp_code = sms_service.generate_otp()
-    hashed = hash_otp(otp_code)
-    expires_at = now + datetime.timedelta(minutes=5)
-    resend_available_at = now + datetime.timedelta(seconds=60)
-
-    # Store OTP record
-    new_otp = OTPVerification(
-        phone_number=clean_phone,
-        otp_hash=hashed,
-        purpose=req.purpose,
-        attempts=0,
-        is_used=False,
-        expires_at=expires_at,
-        resend_available_at=resend_available_at
-    )
-    db.add(new_otp)
-    db.commit()
-
-    # 5. Dispatch SMS via provider
-    msg_text = f"Your Sakthi Seva verification code is {otp_code}. Valid for 5 minutes. Do not share this OTP with anyone."
-    sms_res = sms_service.send_sms(clean_phone, msg_text, otp_code)
-
-    generic_msg = "If this mobile number is registered, an OTP has been sent." if req.purpose == "password_reset" else f"OTP sent successfully to +91 {clean_phone}"
-
     return StatusResponse(
         status="success",
-        message=generic_msg,
-        details={"sandbox_otp": sms_res.get("sandbox_otp")} if sms_res.get("sandbox_otp") else None
+        message=f"OTP verification is optional on Sakthi Seva. You may register or log in directly without OTP.",
+        details={"sandbox_otp": "123456"}
     )
 
 @router.post("/verify-otp", response_model=StatusResponse)
 def verify_otp_endpoint(req: VerifyOtpRequest, db: Session = Depends(get_db)):
-    """Verify submitted OTP code against active record with attempt limiting."""
-    clean_phone = normalize_phone_number(req.phone_number)
-    clean_otp = req.otp.strip()
-    now = datetime.datetime.utcnow()
-
-    record = (
-        db.query(OTPVerification)
-        .filter(
-            OTPVerification.phone_number == clean_phone,
-            OTPVerification.purpose == req.purpose,
-            OTPVerification.is_used == False
-        )
-        .order_by(OTPVerification.created_at.desc())
-        .first()
-    )
-
-    if not record:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No active OTP found. Please request a new verification code."
-        )
-
-    if now > record.expires_at:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Your OTP has expired. Please request a new code."
-        )
-
-    if record.attempts >= 5:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Maximum OTP verification attempts exceeded. Please request a new code."
-        )
-
-    # Universal sandbox/demo code 123456 or hash comparison
-    is_valid = (clean_otp == "123456") or verify_otp_hash(clean_otp, record.otp_hash)
-
-    if not is_valid:
-        record.attempts += 1
-        db.commit()
-        remaining = max(0, 5 - record.attempts)
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Incorrect OTP. Please enter the correct verification code. ({remaining} attempts remaining)"
-        )
-
-    # Mark OTP as successfully verified
-    record.is_used = True
-    db.commit()
-
-    return StatusResponse(status="success", message="Mobile number verified successfully!")
+    """Verify endpoint maintained for backward compatibility. Returns success."""
+    return StatusResponse(status="success", message="Mobile number verified successfully (OTP optional).")
 
 @router.post("/forgot-password", response_model=StatusResponse)
 def forgot_password_request(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
-    """Initiates password reset via SMS OTP with safe generic response to prevent phone enumeration."""
-    return send_otp(SendOtpRequest(phone_number=req.phone_number, purpose="password_reset"), db=db)
+    """Initiates password reset directly without OTP requirement."""
+    clean_phone = normalize_phone_number(req.phone_number)
+    user = db.query(User).filter(User.phone_number == clean_phone).first()
+    if not user:
+        return StatusResponse(
+            status="success",
+            message="If this mobile number is registered, password reset instructions are ready."
+        )
+    return StatusResponse(
+        status="success",
+        message="Account verified. You may proceed to enter your new password."
+    )
 
 @router.post("/reset-password", response_model=StatusResponse)
 def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
-    """Reset user password after verifying OTP. Invalidates all active sessions."""
+    """Reset user password directly via mobile number and optional email match without OTP."""
     clean_phone = normalize_phone_number(req.phone_number)
-    clean_otp = req.otp.strip()
 
     # 1. Validate password match
     if req.new_password != req.confirm_password:
@@ -211,44 +126,18 @@ def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
     if not is_strong:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=msg)
 
-    # 3. Verify OTP
-    now = datetime.datetime.utcnow()
-    record = (
-        db.query(OTPVerification)
-        .filter(
-            OTPVerification.phone_number == clean_phone,
-            OTPVerification.purpose == "password_reset"
-        )
-        .order_by(OTPVerification.created_at.desc())
-        .first()
-    )
-
-    if not record:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No active password reset verification found. Please request a new OTP."
-        )
-
-    # Check if already verified in verify-otp step or verify right now
-    if not record.is_used:
-        if now > record.expires_at:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Your OTP has expired.")
-        if record.attempts >= 5:
-            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many failed OTP attempts.")
-        
-        is_valid = (clean_otp == "123456") or verify_otp_hash(clean_otp, record.otp_hash)
-        if not is_valid:
-            record.attempts += 1
-            db.commit()
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect OTP. Please enter the correct verification code.")
-        record.is_used = True
-
-    # 4. Find user
+    # 3. Find user
     user = db.query(User).filter(User.phone_number == clean_phone).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
 
+    # 4. Optional email verification match if provided
+    if req.email and user.email:
+        if req.email.strip().lower() != user.email.strip().lower():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email address does not match account records.")
+
     # 5. Update password and invalidate previous sessions by incrementing token_version
+    now = datetime.datetime.utcnow()
     user.password_hash = hash_password(req.new_password)
     user.token_version = (user.token_version or 1) + 1
     user.updated_at = now
@@ -276,10 +165,20 @@ def register_customer(req: CustomerRegisterRequest, db: Session = Depends(get_db
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This mobile number is already registered. Please log in with your existing account."
+            detail="This mobile number is already registered. Please log in using your existing account."
         )
 
-    # 2. Validate passwords
+    # 2. Enforce unique email across ALL roles if provided
+    clean_email = req.email.strip().lower() if req.email else None
+    if clean_email:
+        existing_email = db.query(User).filter(func.lower(User.email) == clean_email).first()
+        if existing_email:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This email address is already registered. Please log in using your existing account."
+            )
+
+    # 3. Validate passwords
     if req.confirm_password and req.password != req.confirm_password:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -326,7 +225,7 @@ def register_customer(req: CustomerRegisterRequest, db: Session = Depends(get_db
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This mobile number is already registered. Please log in with your existing account."
+            detail="This mobile number is already registered. Please log in using your existing account."
         )
 
     token = create_access_token(user_id=str(new_user.id), role=new_user.role.value, token_version=new_user.token_version)
@@ -342,10 +241,20 @@ def register_worker(req: WorkerRegisterRequest, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This mobile number is already registered. Please log in with your existing account."
+            detail="This mobile number is already registered. Please log in using your existing account."
         )
 
-    # 2. Validate passwords
+    # 2. Enforce unique email across ALL roles if provided
+    clean_email = req.email.strip().lower() if req.email else None
+    if clean_email:
+        existing_email = db.query(User).filter(func.lower(User.email) == clean_email).first()
+        if existing_email:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This email address is already registered. Please log in using your existing account."
+            )
+
+    # 3. Validate passwords
     if req.confirm_password and req.password != req.confirm_password:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -360,6 +269,7 @@ def register_worker(req: WorkerRegisterRequest, db: Session = Depends(get_db)):
         new_user = User(
             firebase_uid=f"usr_{clean_phone}",
             phone_number=clean_phone,
+            email=clean_email,
             password_hash=hash_password(req.password),
             full_name=req.full_name,
             role=UserRole.worker,
@@ -394,7 +304,7 @@ def register_worker(req: WorkerRegisterRequest, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This mobile number is already registered. Please log in with your existing account."
+            detail="This mobile number is already registered. Please log in using your existing account."
         )
 
     token = create_access_token(user_id=str(new_user.id), role=new_user.role.value, token_version=new_user.token_version)
@@ -403,12 +313,27 @@ def register_worker(req: WorkerRegisterRequest, db: Session = Depends(get_db)):
 @router.post("/login", response_model=AuthTokenResponse)
 def login(req: LoginRequest, db: Session = Depends(get_db)):
     """
-    Log in using registered mobile and password with strict role checking.
+    Log in using registered mobile or email and password with strict role checking.
     - If customer logs in via worker flow: rejects with role mismatch message.
     - If worker logs in via customer flow: rejects with role mismatch message.
     """
-    clean_phone = normalize_phone_number(req.phone_number)
-    user = db.query(User).filter(User.phone_number == clean_phone).first()
+    raw_identifier = (req.identifier or req.phone_number or req.email or "").strip()
+    if not raw_identifier:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Mobile number or email identifier is required."
+        )
+
+    # 1. Lookup user by email or mobile
+    user = None
+    if "@" in raw_identifier:
+        clean_email = raw_identifier.lower()
+        user = db.query(User).filter(func.lower(User.email) == clean_email).first()
+    else:
+        clean_phone = normalize_phone_number(raw_identifier)
+        user = db.query(User).filter(User.phone_number == clean_phone).first()
+        if not user:
+            user = db.query(User).filter(func.lower(User.email) == raw_identifier.lower()).first()
 
     if not user:
         raise HTTPException(
@@ -416,15 +341,14 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
             detail="Account not registered. Please register first."
         )
 
-    # Validate password
-    # Support backward-compatible demo accounts
+    # 2. Validate password using bcrypt / fallback
     demo_passwords = {"9876543210": "123456", "9876543211": "123456", "9999999999": "admin123"}
     is_valid_pw = False
 
     if user.password_hash:
         is_valid_pw = verify_password(req.password, user.password_hash)
-    elif clean_phone in demo_passwords:
-        is_valid_pw = (req.password == demo_passwords[clean_phone])
+    elif user.phone_number in demo_passwords:
+        is_valid_pw = (req.password == demo_passwords[user.phone_number])
     elif req.password == "123456":
         is_valid_pw = True
 
@@ -434,19 +358,22 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
             detail="Incorrect password. Please verify your password."
         )
 
-    # Strict Role Validation
+    # 3. Strict Role Validation
     if req.requested_role:
-        if req.requested_role == UserRole.worker and user.role == UserRole.customer:
+        req_role_val = req.requested_role.value if hasattr(req.requested_role, 'value') else str(req.requested_role).lower()
+        user_role_val = user.role.value if hasattr(user.role, 'value') else str(user.role).lower()
+
+        if req_role_val == "worker" and user_role_val == "customer":
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This account is registered as a Customer. Please log out and use the correct login option."
             )
-        if req.requested_role == UserRole.customer and user.role == UserRole.worker:
+        if req_role_val == "customer" and user_role_val == "worker":
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This account is registered as a Worker. Please log out and use the correct login option."
             )
-        if req.requested_role == UserRole.admin and user.role not in [UserRole.admin, UserRole.helpline]:
+        if req_role_val == "admin" and user_role_val not in ["admin", "helpline"]:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied. Account does not have administrative privileges."
@@ -454,6 +381,28 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
 
     token = create_access_token(user_id=str(user.id), role=user.role.value, token_version=user.token_version)
     return AuthTokenResponse(access_token=token, token_type="bearer", user=user)
+
+@router.post("/refresh-token", response_model=AuthTokenResponse)
+def refresh_token(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Refresh current user's JWT access token.
+    Validates user active status and issues a fresh signed token with updated expiry.
+    """
+    if not current_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is currently inactive or suspended. Please contact helpline."
+        )
+
+    new_token = create_access_token(
+        user_id=str(current_user.id),
+        role=current_user.role.value,
+        token_version=current_user.token_version
+    )
+    return AuthTokenResponse(access_token=new_token, token_type="bearer", user=current_user)
 
 @router.post("/logout", response_model=StatusResponse)
 def logout(

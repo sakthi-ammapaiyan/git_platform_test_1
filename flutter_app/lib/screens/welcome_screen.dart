@@ -4,8 +4,25 @@ import '../widgets/app_header.dart';
 import '../widgets/custom_button.dart';
 import 'mobile_login_screen.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  int _selectedCategoryIndex = 0; // 0: Features, 1: Safety, 2: Support & Help
+  int? _selectedCardIndex;
+  Color _activeThemeColor = const Color(0xFF2563EB); // Dynamic click color
+
+  final List<Color> _paletteColors = const [
+    Color(0xFF2563EB), // Blue
+    Color(0xFF059669), // Emerald
+    Color(0xFF7C3AED), // Purple
+    Color(0xFFD97706), // Amber
+    Color(0xFFDC2626), // Rose
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +41,8 @@ class WelcomeScreen extends StatelessWidget {
               _buildServicesCard(),
               const SizedBox(height: 16),
               _buildBenefitsCard(),
+              const SizedBox(height: 16),
+              _buildFeaturesSafetySupportSection(),
               const SizedBox(height: 20),
               CustomPrimaryButton(
                 text: 'Get Started  →',
@@ -264,6 +283,311 @@ class WelcomeScreen extends StatelessWidget {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildFeaturesSafetySupportSection() {
+    final categories = [
+      {'title': 'Features', 'icon': Icons.bolt_rounded, 'color': const Color(0xFF2563EB)},
+      {'title': 'Safety', 'icon': Icons.verified_user_rounded, 'color': const Color(0xFF059669)},
+      {'title': 'Support & Help', 'icon': Icons.support_agent_rounded, 'color': const Color(0xFF7C3AED)},
+    ];
+
+    final featuresItems = [
+      {'icon': Icons.flash_on_rounded, 'title': '30-Min Rapid Arrival', 'desc': 'Workers matched within 3km for immediate doorstep service.'},
+      {'icon': Icons.verified_rounded, 'title': 'AI Skill Verification', 'desc': 'Automated certification and trade credential checks.'},
+      {'icon': Icons.warning_amber_rounded, 'title': '24/7 Priority Emergency', 'desc': 'Immediate response for night leaks, shorts, and lockouts.'},
+      {'icon': Icons.location_on_rounded, 'title': 'Live GPS Tracking', 'desc': 'Real-time arrival map updates right to your doorstep.'},
+      {'icon': Icons.payments_rounded, 'title': 'Upfront Fair Pricing', 'desc': 'Zero hidden charges. Pay safely after 100% satisfaction.'},
+      {'icon': Icons.published_with_changes_rounded, 'title': '30-Day Work Warranty', 'desc': 'Complete satisfaction with free senior rework guarantee.'},
+    ];
+
+    final safetyItems = [
+      {'icon': Icons.local_police_rounded, 'title': 'Police Background Check', 'desc': 'Criminal record and verified permanent address check.'},
+      {'icon': Icons.fingerprint_rounded, 'title': 'Biometric Aadhaar & PAN', 'desc': 'Guaranteed identity verification for all on-site workers.'},
+      {'icon': Icons.lock_clock_rounded, 'title': 'Safe Start OTP Code', 'desc': 'Worker cannot start or finish jobs without your secret OTP.'},
+      {'icon': Icons.health_and_safety_rounded, 'title': '₹50,000 Property Cover', 'desc': 'Protection for home fixtures during service delivery.'},
+    ];
+
+    final supportItems = [
+      {'icon': Icons.phone_in_talk_rounded, 'title': '24/7 Helpline: 1800-123-4567', 'desc': 'Instant priority connection to human care supervisors.'},
+      {'icon': Icons.chat_bubble_outline_rounded, 'title': 'Instant Live Agent Chat', 'desc': 'Sub-60s response for scheduling and billing questions.'},
+      {'icon': Icons.confirmation_number_outlined, 'title': '2-Hr Ticket Resolution', 'desc': 'Submit support requests with full audit tracking.'},
+      {'icon': Icons.gavel_rounded, 'title': 'Customer Protection Desk', 'desc': 'Neutral mediation for price or quality disputes.'},
+    ];
+
+    final currentItems = _selectedCategoryIndex == 0
+        ? featuresItems
+        : _selectedCategoryIndex == 1
+            ? safetyItems
+            : supportItems;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _activeThemeColor.withOpacity(0.25), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: _activeThemeColor.withOpacity(0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Explore Platform',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: _activeThemeColor,
+                ),
+              ),
+              // Palette Dots for On-Click Color Changing
+              Row(
+                children: _paletteColors.map((color) {
+                  final isSelected = _activeThemeColor == color;
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _activeThemeColor = color;
+                      });
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(left: 6),
+                      width: isSelected ? 20 : 16,
+                      height: isSelected ? 20 : 16,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected ? Colors.black87 : Colors.white,
+                          width: isSelected ? 2 : 1.5,
+                        ),
+                        boxShadow: [
+                          if (isSelected)
+                            BoxShadow(
+                              color: color.withOpacity(0.4),
+                              blurRadius: 6,
+                              spreadRadius: 1,
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Category Tab Buttons (Features, Safety, Support & Help)
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.lightGreyBg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.borderGrey),
+            ),
+            child: Row(
+              children: List.generate(categories.length, (index) {
+                final cat = categories[index];
+                final isSelected = _selectedCategoryIndex == index;
+                final catColor = cat['color'] as Color;
+
+                return Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _selectedCategoryIndex = index;
+                        _activeThemeColor = catColor;
+                        _selectedCardIndex = null;
+                      });
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: isSelected ? _activeThemeColor : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: _activeThemeColor.withOpacity(0.3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            cat['icon'] as IconData,
+                            size: 15,
+                            color: isSelected ? Colors.white : AppColors.navyTextMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              cat['title'] as String,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: isSelected ? Colors.white : AppColors.navyText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Tap hint
+          Text(
+            '💡 Tap any card to highlight & change its color:',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: _activeThemeColor,
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Interactive Items Grid
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: currentItems.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final item = currentItems[index];
+              final isCardSelected = _selectedCardIndex == index;
+
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedCardIndex = isCardSelected ? null : index;
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isCardSelected
+                        ? _activeThemeColor.withOpacity(0.12)
+                        : AppColors.lightGreyBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isCardSelected
+                          ? _activeThemeColor
+                          : AppColors.borderGrey.withOpacity(0.8),
+                      width: isCardSelected ? 1.8 : 1.0,
+                    ),
+                    boxShadow: isCardSelected
+                        ? [
+                            BoxShadow(
+                              color: _activeThemeColor.withOpacity(0.2),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: isCardSelected ? _activeThemeColor : Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isCardSelected
+                                ? _activeThemeColor
+                                : AppColors.borderGrey,
+                          ),
+                        ),
+                        child: Icon(
+                          item['icon'] as IconData,
+                          size: 18,
+                          color: isCardSelected ? Colors.white : _activeThemeColor,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item['title'] as String,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: isCardSelected
+                                          ? _activeThemeColor
+                                          : AppColors.navyText,
+                                    ),
+                                  ),
+                                ),
+                                if (isCardSelected)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: _activeThemeColor,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: const Text(
+                                      'ACTIVE',
+                                      style: TextStyle(
+                                        fontSize: 8,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              item['desc'] as String,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                height: 1.3,
+                                color: AppColors.navyTextMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

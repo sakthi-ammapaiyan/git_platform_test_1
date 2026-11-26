@@ -1,13 +1,84 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../context/LanguageContext';
 import LanguageToggle from './LanguageToggle';
+import { Bell, CheckCheck, X, AlertTriangle } from 'lucide-react';
+
+interface InAppNotification {
+  id: string;
+  title: string;
+  body: string;
+  notification_type: string;
+  is_read: boolean;
+  created_at: string;
+}
 
 export const Navbar: React.FC = () => {
   const { user, signOutUser } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
+
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [notifications, setNotifications] = useState<InAppNotification[]>([]);
+  const [showNotifDropdown, setShowNotifDropdown] = useState(false);
+
+  const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+
+  const getToken = () =>
+    localStorage.getItem('token') ||
+    localStorage.getItem('taskstream_token') ||
+    localStorage.getItem('sakthi_seva_auth_token') ||
+    localStorage.getItem('taskstream_auth_token');
+
+  const fetchNotifications = async () => {
+    if (!user) return;
+    try {
+      const token = getToken();
+      if (!token) return;
+
+      const [countRes, listRes] = await Promise.all([
+        fetch(`${backendUrl}/notifications/unread-count`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }).then(r => r.ok ? r.json() : null),
+        fetch(`${backendUrl}/notifications`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }).then(r => r.ok ? r.json() : [])
+      ]);
+
+      if (countRes && typeof countRes.unread_count === 'number') {
+        setUnreadCount(countRes.unread_count);
+      }
+      if (Array.isArray(listRes)) {
+        setNotifications(listRes.slice(0, 8));
+      }
+    } catch (e) {
+      // Quiet fail if backend not reachable
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      fetchNotifications();
+      const interval = setInterval(fetchNotifications, 25000);
+      return () => clearInterval(interval);
+    }
+  }, [user]);
+
+  const handleMarkAllRead = async () => {
+    try {
+      const token = getToken();
+      if (!token) return;
+      await fetch(`${backendUrl}/notifications/read-all`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setUnreadCount(0);
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    } catch (e) {
+      console.warn(e);
+    }
+  };
 
   const handleLogout = async () => {
     await signOutUser();
@@ -17,6 +88,7 @@ export const Navbar: React.FC = () => {
   const getDashboardPath = () => {
     if (!user) return '/login';
     if (user.role === 'admin') return '/admin/dashboard';
+    if (user.role === 'helpline') return '/helpline/dashboard';
     if (user.role === 'worker') return '/worker/dashboard';
     return '/customer/dashboard';
   };
@@ -42,7 +114,98 @@ export const Navbar: React.FC = () => {
             <LanguageToggle />
 
             {user ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                {/* Real-time Notification Bell */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNotifDropdown(!showNotifDropdown);
+                      if (!showNotifDropdown && unreadCount > 0) {
+                        handleMarkAllRead();
+                      }
+                    }}
+                    className="p-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-100 transition relative"
+                    title="Notifications"
+                  >
+                    <Bell className="w-5 h-5" />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-1 right-1 w-4 h-4 bg-rose-600 text-white rounded-full text-[10px] font-extrabold flex items-center justify-center animate-pulse">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Notification Dropdown Panel */}
+                  {showNotifDropdown && (
+                    <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 py-3 z-50 animate-scaleUp">
+                      <div className="px-4 pb-2 border-b border-slate-100 flex items-center justify-between">
+                        <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">
+                          In-App Notifications
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={handleMarkAllRead}
+                            className="text-[11px] text-blue-600 hover:underline font-semibold flex items-center gap-1"
+                          >
+                            <CheckCheck className="w-3.5 h-3.5" /> Mark all read
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowNotifDropdown(false)}
+                            className="text-slate-400 hover:text-slate-600 p-0.5"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                        {notifications.length === 0 ? (
+                          <div className="p-6 text-center text-xs text-slate-400 font-medium">
+                            No notifications yet.
+                          </div>
+                        ) : (
+                          notifications.map((n) => (
+                            <div
+                              key={n.id}
+                              className={`p-3.5 hover:bg-slate-50 transition text-left space-y-1 ${
+                                !n.is_read ? 'bg-blue-50/40' : ''
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-xs text-slate-900 leading-snug">
+                                  {n.title}
+                                </span>
+                                {!n.is_read && (
+                                  <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-600 leading-relaxed">
+                                {n.body}
+                              </p>
+                              <span className="text-[10px] text-slate-400 block pt-0.5">
+                                {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Role Switcher Shortcut for Admin */}
+                {user.role === 'admin' && (
+                  <Link
+                    to="/helpline/dashboard"
+                    className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 transition"
+                  >
+                    <span>🎧</span> Helpline
+                  </Link>
+                )}
+
                 <Link
                   to={getDashboardPath()}
                   className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"

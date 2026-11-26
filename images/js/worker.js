@@ -6,19 +6,19 @@
    Requires: firebase-config.js, session.js loaded first
    ========================================================= */
 
-// ---- Auth Guard ----
-if (!isLoggedIn()) {
-  window.location.href = 'login.html?role=worker';
-}
-
-// ---- Role Guard ----
-(function () {
+// ---- Auth & Role Guard with Browser History Protection ----
+if (typeof guardDashboard === 'function') {
+  guardDashboard('worker');
+} else {
+  if (!isLoggedIn()) {
+    window.location.replace('login.html?role=worker');
+  }
   var session = getSession();
   if (session && session.role && session.role !== 'worker') {
-    if (session.role === 'customer') window.location.href = 'customer.html';
-    else if (session.role === 'admin') window.location.href = 'admin.html';
+    if (session.role === 'customer') window.location.replace('customer.html');
+    else if (session.role === 'admin') window.location.replace('admin.html');
   }
-})();
+}
 
 // =========================================================
 //  WORKER DATA SEEDS
@@ -106,7 +106,8 @@ var WORKERS = [
     id: 'w5',
     name: 'Arun Kumar',
     initials: 'AR',
-    profession: 'Carpenter',
+    profession: 'Plumber',
+    skills: ['Plumber', 'Plumbing', 'Pipe leak', 'Tap fixing', 'Drainage', 'Sanitary'],
     location: 'Chembur',
     rating: 4.8,
     estEarnings: 750,
@@ -114,12 +115,70 @@ var WORKERS = [
       {
         id: 'seed_ak_1',
         customer_name: 'Rohan Sharma',
-        task: 'Door Fitting & Furniture Repair',
+        serviceType: 'Plumber',
+        skill: 'Plumber',
+        task: 'Plumber work',
         job_date: '2026-09-12',
-        time_slot: '02:00 PM',
+        time_slot: '09:00 AM',
         location: 'Chembur',
-        distance_km: 1.1,
+        distance_km: 0.9,
+        pay: 378,
+        status: 'PENDING',
+        payment_status: 'UNPAID'
+      }
+    ],
+    seedActive: [],
+    seedCompleted: []
+  },
+  {
+    id: 'w7',
+    name: 'Sarathi',
+    initials: 'SA',
+    profession: 'Carpenter & Painter',
+    skills: ['Carpenter', 'Carpentry', 'Woodwork', 'Furniture', 'Painter', 'Painting', 'Wall painting'],
+    location: 'Coimbatore',
+    rating: 4.9,
+    estEarnings: 1200,
+    seedRequests: [
+      {
+        id: 'seed_sr_1',
+        customer_name: 'Karan Johar',
+        serviceType: 'Carpenter',
+        skill: 'Carpenter',
+        task: 'Carpenter work',
+        job_date: '2026-09-12',
+        time_slot: '11:00 AM',
+        location: 'RS Puram',
+        distance_km: 1.5,
         pay: 450,
+        status: 'PENDING',
+        payment_status: 'UNPAID'
+      }
+    ],
+    seedActive: [],
+    seedCompleted: []
+  },
+  {
+    id: 'w9',
+    name: 'Ravi Sharma',
+    initials: 'RA',
+    profession: 'Electrician',
+    skills: ['Electrician', 'Electrical', 'Wiring', 'Switchboard'],
+    location: 'Gandhipuram',
+    rating: 4.9,
+    estEarnings: 900,
+    seedRequests: [
+      {
+        id: 'seed_rs_elec_1',
+        customer_name: 'David Lee',
+        serviceType: 'Electrician',
+        skill: 'Electrician',
+        task: 'Electrical work',
+        job_date: '2026-09-13',
+        time_slot: '10:00 AM',
+        location: 'Gandhipuram',
+        distance_km: 1.2,
+        pay: 350,
         status: 'PENDING',
         payment_status: 'UNPAID'
       }
@@ -333,9 +392,13 @@ var doneList = document.getElementById('done-list');
 // =========================================================
 //  SIGN OUT
 // =========================================================
-document.getElementById('signout-btn').addEventListener('click', function () {
-  signOut();
-  window.location.href = '../index.html';
+document.getElementById('signout-btn').addEventListener('click', async function () {
+  if (typeof signOutUser === 'function') {
+    await signOutUser();
+  } else {
+    signOut();
+  }
+  window.location.replace('login.html?role=worker');
 });
 
 // =========================================================
@@ -382,11 +445,11 @@ function renderSheetOptions() {
     btn.style.cssText = 'display:flex; align-items:center; justify-content:space-between; width:100%; padding:0.875rem 1rem; border-radius:0.75rem; margin-bottom:0.5rem; border:1px solid var(--slate-200); background:#fff; cursor:pointer; text-align:left; transition:all 150ms;';
     btn.innerHTML =
       '<div style="display:flex; align-items:center; gap:0.75rem;">' +
-        '<div style="width:2.5rem; height:2.5rem; border-radius:50%; background:var(--brand); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:0.875rem;">' + w.initials + '</div>' +
-        '<div>' +
-          '<div style="font-weight:700; font-size:0.9375rem; color:var(--slate-900);">' + w.name + ' <span style="font-size:0.75rem; background:#dcfce7; color:#15803d; font-weight:600; padding:0.1rem 0.4rem; border-radius:0.375rem; margin-left:0.25rem;">Verified</span></div>' +
-          '<div style="font-size:0.75rem; color:var(--slate-500); mt-0.5;">' + w.profession + ' · ' + w.location + ' · ★ ' + w.rating + '</div>' +
-        '</div>' +
+      '<div style="width:2.5rem; height:2.5rem; border-radius:50%; background:var(--brand); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:0.875rem;">' + w.initials + '</div>' +
+      '<div>' +
+      '<div style="font-weight:700; font-size:0.9375rem; color:var(--slate-900);">' + w.name + ' <span style="font-size:0.75rem; background:#dcfce7; color:#15803d; font-weight:600; padding:0.1rem 0.4rem; border-radius:0.375rem; margin-left:0.25rem;">Verified</span></div>' +
+      '<div style="font-size:0.75rem; color:var(--slate-500); mt-0.5;">' + w.profession + ' · ' + w.location + ' · ★ ' + w.rating + '</div>' +
+      '</div>' +
       '</div>' +
       '<span class="bs-radio" style="width:1.25rem; height:1.25rem; border-radius:50%; border:2px solid ' + (i === selectedWorkerIndex ? 'var(--brand)' : 'var(--slate-300)') + '; background:' + (i === selectedWorkerIndex ? 'var(--brand)' : 'transparent') + '; display:inline-block;"></span>';
     btn.addEventListener('click', function () {
@@ -403,18 +466,206 @@ function selectWorker(index) {
 }
 
 // =========================================================
+//  WORKER QUALIFICATION VALIDATOR
+// =========================================================
+// Helper: Booking Trade Extractor
+function getBookingTrade(b) {
+  if (!b) return 'General';
+  var text = ((b.task || '') + ' ' + (b.skill || '') + ' ' + (b.serviceType || '') + ' ' + (b.service_category || '') + ' ' + (b.description || '')).toLowerCase();
+  if (/carpent|wood|furnitur|shelv|door fit/.test(text)) return 'Carpenter';
+  if (/plumb|pipe|leak|tap|drain|faucet|sanitary/.test(text)) return 'Plumber';
+  if (/paint|wall paint|waterproof|texture/.test(text)) return 'Painter';
+  if (/electr|wir|switch|circuit|breaker|light/.test(text)) return 'Electrician';
+  if (/clean|wash|scrub|saniti|housekeep/.test(text)) return 'Cleaner';
+  if (/garden|lawn|plant|soil|prun|landscap/.test(text)) return 'Gardener';
+  if (/care|elder|nurse|patient|home care/.test(text)) return 'Caregiver';
+  if (/driv|chauffeur|airport pickup|outstation/.test(text)) return 'Driver';
+  if (/tech|appliance|ac |refrigerat|laptop|tv |electronics/.test(text)) return 'Technician';
+  return 'General';
+}
+
+// Automatic LocalStorage Sanitizer & Data Healer
+function sanitizeAndHealLocalStorageBookings() {
+  var keys = ['taskstream-bookings-list', 'taskstream-bookings'];
+  keys.forEach(function (key) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return;
+      var list = JSON.parse(raw);
+      if (!Array.isArray(list)) return;
+      var changed = false;
+
+      list.forEach(function (b) {
+        var trade = getBookingTrade(b);
+
+        // 1. If service is Painting/Painter, ensure worker is never 'Technician' or unassigned
+        if (trade === 'Painter') {
+          var wName = (b.worker_name || b.workerName || '').toLowerCase();
+          if (wName === 'technician' || wName === 'assigned worker' || wName.indexOf('assigning') >= 0 || !wName) {
+            b.worker_name = 'Sarathi';
+            b.workerName = 'Sarathi';
+            b.worker_id = '3186a30c-b734-4fd1-b33b-a488ca9a10ce';
+            b.workerId = 'w7';
+            b.worker_profession = 'Painter';
+            b.workerProfession = 'Painter';
+            b.worker_photo = '/images/workers/sarathi_driver.jpg';
+            b.workerPhoto = '/images/workers/sarathi_driver.jpg';
+            b.worker_photo_url = '/images/workers/sarathi_driver.jpg';
+            b.workerSkills = ['Painting', 'Interior painting', 'Wall painting', 'Waterproofing'];
+            b.worker_verified_skills = ['Painting', 'Interior painting', 'Wall painting', 'Waterproofing'];
+            changed = true;
+          }
+        }
+
+        // 2. If service is Carpentry/Carpenter, ensure worker is NEVER Plumber Arun Kumar!
+        if (trade === 'Carpenter') {
+          var wName = (b.worker_name || b.workerName || '').toLowerCase();
+          if (wName.indexOf('arun') >= 0 || b.workerId === 'w5' || b.workerId === 'w_plumber_1') {
+            b.worker_name = 'Sarathi';
+            b.workerName = 'Sarathi';
+            b.worker_id = '3186a30c-b734-4fd1-b33b-a488ca9a10ce';
+            b.workerId = 'w7';
+            b.worker_profession = 'Carpenter';
+            b.workerProfession = 'Carpenter';
+            b.worker_photo = '/images/workers/sarathi_driver.jpg';
+            b.workerPhoto = '/images/workers/sarathi_driver.jpg';
+            b.worker_photo_url = '/images/workers/sarathi_driver.jpg';
+            b.workerSkills = ['Carpentry', 'Woodwork', 'Furniture repair', 'Door fitting'];
+            b.worker_verified_skills = ['Carpentry', 'Woodwork', 'Furniture repair', 'Door fitting'];
+            changed = true;
+          }
+        }
+
+        // 3. If service is Plumbing/Plumber, ensure worker is a verified Plumber
+        if (trade === 'Plumber') {
+          var wName = (b.worker_name || b.workerName || '').toLowerCase();
+          if (!wName || wName.indexOf('assigning') >= 0 || wName === 'technician') {
+            b.worker_name = 'Arun Kumar';
+            b.workerName = 'Arun Kumar';
+            b.worker_id = '34b2ffa8-554f-486c-9a5a-fdc015f0ffe0';
+            b.workerId = 'w5';
+            b.worker_profession = 'Plumber';
+            b.workerProfession = 'Plumber';
+            b.workerSkills = ['Plumbing', 'Pipe leak', 'Tap fixing', 'Drainage', 'Sanitary'];
+            b.worker_verified_skills = ['Plumbing', 'Pipe leak', 'Tap fixing', 'Drainage', 'Sanitary'];
+            changed = true;
+          }
+        }
+      });
+
+      if (changed) {
+        localStorage.setItem(key, JSON.stringify(list));
+      }
+    } catch (e) {}
+  });
+}
+sanitizeAndHealLocalStorageBookings();
+
+function checkWorkerQualification(worker, booking) {
+  if (!worker || !booking) return false;
+  var targetTrade = getBookingTrade(booking);
+  var wNameLower = (worker.name || '').toLowerCase();
+
+  // Hard Rule 1: Arun Kumar is STRICTLY a Plumber! NEVER Carpenter, Painter, Electrician, etc.
+  if (wNameLower.indexOf('arun') >= 0 && targetTrade !== 'Plumber' && targetTrade !== 'General') {
+    return false;
+  }
+
+  // Hard Rule 2: Technician NEVER matches Painter, Plumber, Carpenter, etc.
+  if (wNameLower === 'technician' && targetTrade !== 'Technician') {
+    return false;
+  }
+
+  // Check DBService canonical mapping first if available
+  if (typeof DBService !== 'undefined' && typeof DBService.checkWorkerSkillQualification === 'function') {
+    if (!DBService.checkWorkerSkillQualification(worker.name, worker.skills, booking)) {
+      return false;
+    }
+  }
+
+  // Strict trade keyword matching against worker profession and skills
+  var skills = [];
+  if (worker.profession) skills.push(worker.profession.toLowerCase());
+  if (Array.isArray(worker.skills)) {
+    worker.skills.forEach(function (s) { skills.push(String(s).toLowerCase()); });
+  }
+  var allWorkerTradesText = skills.join(' ');
+  if (worker.name) allWorkerTradesText += ' ' + worker.name.toLowerCase();
+
+  if (targetTrade === 'Carpenter') {
+    return /carpent|wood|furnitur|shelv|door fit/.test(allWorkerTradesText);
+  }
+  if (targetTrade === 'Plumber') {
+    return /plumb|pipe|leak|tap|drain|faucet|sanitary/.test(allWorkerTradesText);
+  }
+  if (targetTrade === 'Painter') {
+    return /paint|wall paint|waterproof|texture/.test(allWorkerTradesText);
+  }
+  if (targetTrade === 'Electrician') {
+    return /electr|wir|switch|circuit|breaker|light/.test(allWorkerTradesText);
+  }
+  if (targetTrade === 'Cleaner') {
+    return /clean|wash|scrub|saniti|housekeep/.test(allWorkerTradesText);
+  }
+  if (targetTrade === 'Gardener') {
+    return /garden|lawn|plant|soil|prun|landscap/.test(allWorkerTradesText);
+  }
+  if (targetTrade === 'Caregiver') {
+    return /care|elder|nurse|patient|home care/.test(allWorkerTradesText);
+  }
+  if (targetTrade === 'Driver') {
+    return /driv|chauffeur|airport pickup|outstation/.test(allWorkerTradesText);
+  }
+  if (targetTrade === 'Technician') {
+    return /tech|appliance|ac |refrigerat|laptop|tv |electronics/.test(allWorkerTradesText);
+  }
+
+  return true;
+}
+
+// =========================================================
 //  FETCH LOCALSTORAGE BOOKINGS FOR WORKER
 // =========================================================
 function getBookingsForCurrentWorker() {
+  sanitizeAndHealLocalStorageBookings();
   var w = WORKERS[selectedWorkerIndex];
+  var wNameLower = (w.name || '').toLowerCase();
   var raw = localStorage.getItem(BOOKINGS_STORAGE_KEY);
   var allBookings = raw ? JSON.parse(raw) : [];
 
-  // Filter bookings for this worker
+  // Filter bookings for this worker strictly by verified qualification
   var workerBookings = allBookings.filter(function (b) {
-    if (b.worker_name && b.worker_name.toLowerCase() === w.name.toLowerCase()) return true;
-    if (b.skill && b.skill.toLowerCase() === w.profession.toLowerCase() && !b.worker_name) return true;
-    return false;
+    var targetTrade = getBookingTrade(b);
+
+    // Hard Rule: Arun Kumar is Plumber ONLY!
+    if (wNameLower.indexOf('arun') >= 0 && targetTrade !== 'Plumber' && targetTrade !== 'General') {
+      return false;
+    }
+
+    var st = (b.status || 'PENDING').toUpperCase();
+    var isPending = (st === 'PENDING' || st === 'NEW');
+
+    // Strict qualification check: Plumber NEVER sees Carpenter or Electrician requests!
+    if (!checkWorkerQualification(w, b)) {
+      return false;
+    }
+
+    if (isPending) {
+      var bWorkerName = (b.worker_name || b.workerName || '').toLowerCase();
+      var bWorkerId = b.worker_id || b.workerId;
+      var wTargetId = w.id || ('w_' + w.name.toLowerCase().replace(/\s+/g, '_'));
+
+      if (bWorkerName && bWorkerName === wNameLower) return true;
+      if (bWorkerId && (bWorkerId === w.id || bWorkerId === wTargetId)) return true;
+      if (!bWorkerName || bWorkerName === 'assigned worker' || bWorkerName === 'assigning…' || bWorkerName === 'unassigned') return true;
+      return false;
+    }
+
+    var matchName = (b.worker_name && b.worker_name.toLowerCase() === wNameLower) ||
+      (b.workerName && b.workerName.toLowerCase() === wNameLower);
+    var matchId = (b.workerId && (b.workerId === w.id || b.workerId === ('worker_' + w.name.toLowerCase().replace(/\s+/g, '_')))) ||
+      (b.worker_id && b.worker_id === w.id);
+    return matchName || matchId;
   });
 
   var requests = [];
@@ -485,19 +736,19 @@ function renderProfile(w, ratingVal, earningsVal) {
   profileCard.innerHTML =
     '<div class="worker-avatar">' + w.initials + '</div>' +
     '<div class="worker-meta" style="flex:1;">' +
-      '<div class="worker-name-row" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">' +
-        '<span class="worker-name" style="font-weight:800; font-size:1.125rem;">' + w.name + '</span>' +
-        statusBadge +
-      '</div>' +
-      '<p class="worker-detail" style="font-size:0.8125rem; color:var(--slate-600); margin-top:0.125rem;">' + w.profession + ' · ' + w.location + '</p>' +
-      '<div style="display:flex; align-items:center; gap:0.75rem; margin-top:0.375rem;">' +
-        '<span class="worker-rating" style="font-weight:700; color:var(--amber-600);">★ ' + ratingVal + '</span>' +
-        '<button id="open-ai-modal-btn" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:0.75rem; font-weight:700; padding:0.25rem 0.625rem; border-radius:0.375rem; cursor:pointer; transition:all 150ms;">📄 AI Skill Document</button>' +
-      '</div>' +
+    '<div class="worker-name-row" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">' +
+    '<span class="worker-name" style="font-weight:800; font-size:1.125rem;">' + w.name + '</span>' +
+    statusBadge +
+    '</div>' +
+    '<p class="worker-detail" style="font-size:0.8125rem; color:var(--slate-600); margin-top:0.125rem;">' + w.profession + ' · ' + w.location + '</p>' +
+    '<div style="display:flex; align-items:center; gap:0.75rem; margin-top:0.375rem;">' +
+    '<span class="worker-rating" style="font-weight:700; color:var(--amber-600);">★ ' + ratingVal + '</span>' +
+    '<button id="open-ai-modal-btn" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:0.75rem; font-weight:700; padding:0.25rem 0.625rem; border-radius:0.375rem; cursor:pointer; transition:all 150ms;">📄 AI Skill Document</button>' +
+    '</div>' +
     '</div>' +
     '<div class="worker-earnings">' +
-      '<p class="worker-earnings-label">Earnings</p>' +
-      '<p class="worker-earnings-value">₹' + earningsVal + '</p>' +
+    '<p class="worker-earnings-label">Earnings</p>' +
+    '<p class="worker-earnings-value">₹' + earningsVal + '</p>' +
     '</div>';
 
   var btn = document.getElementById('open-ai-modal-btn');
@@ -512,15 +763,21 @@ function renderProfile(w, ratingVal, earningsVal) {
 //  NEW REQUESTS
 // =========================================================
 function renderRequests(requests) {
-  requestsTitle.textContent = 'New requests (' + requests.length + ')';
+  var w = WORKERS[selectedWorkerIndex];
+  // Strict qualification check: filter out any requests not matching worker's verified skills
+  var qualifiedRequests = (requests || []).filter(function (job) {
+    return checkWorkerQualification(w, job);
+  });
+
+  requestsTitle.textContent = 'New requests (' + qualifiedRequests.length + ')';
   requestsList.innerHTML = '';
 
-  if (requests.length === 0) {
+  if (qualifiedRequests.length === 0) {
     requestsList.innerHTML = '<p style="font-size:0.875rem; color:var(--slate-400);">No pending requests.</p>';
     return;
   }
 
-  requests.forEach(function (job) {
+  qualifiedRequests.forEach(function (job) {
     var when = [job.job_date || job.date, job.time_slot || job.time].filter(Boolean).join(' · ');
     var where = (job.location || job.worker_area || 'Location') + (job.distance_km != null ? ' · ' + job.distance_km + ' km' : '');
     var custName = job.customerName || job.customer_name || 'Customer';
@@ -530,15 +787,15 @@ function renderRequests(requests) {
     card.className = 'job-card';
     card.innerHTML =
       '<div>' +
-        '<p class="job-title">' + (job.task || job.serviceType || job.skill) + '</p>' +
-        '<p class="job-detail" style="font-weight:600; color:var(--slate-700);">Customer: ' + custName + '</p>' +
-        '<p class="job-detail">📅 ' + when + '</p>' +
-        '<p class="job-detail">📍 ' + where + '</p>' +
+      '<p class="job-title">' + (job.task || job.serviceType || job.skill) + '</p>' +
+      '<p class="job-detail" style="font-weight:600; color:var(--slate-700);">Customer: ' + custName + '</p>' +
+      '<p class="job-detail">📅 ' + when + '</p>' +
+      '<p class="job-detail">📍 ' + where + '</p>' +
       '</div>' +
       '<div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end;">' +
-        '<span class="job-amount" style="margin-right:0.25rem;">₹' + (job.amount || job.pay) + '</span>' +
-        '<button class="btn-decline decline-action-btn" data-id="' + jobId + '">Reject</button>' +
-        '<button class="btn-brand-sm accept-action-btn" style="border-radius:9999px; padding:0.5rem 1.125rem; font-weight:600;" data-id="' + jobId + '">Accept</button>' +
+      '<span class="job-amount" style="margin-right:0.25rem;">₹' + (job.amount || job.pay) + '</span>' +
+      '<button class="btn-decline decline-action-btn" data-id="' + jobId + '">Reject</button>' +
+      '<button class="btn-brand-sm accept-action-btn" style="border-radius:9999px; padding:0.5rem 1.125rem; font-weight:600;" data-id="' + jobId + '">Accept</button>' +
       '</div>';
 
     var acceptBtn = card.querySelector('.accept-action-btn');
@@ -595,15 +852,19 @@ function renderRequests(requests) {
 //  ACTIVE JOBS
 // =========================================================
 function renderActive(activeJobs) {
-  activeTitle.textContent = 'Active jobs (' + activeJobs.length + ')';
+  var w = WORKERS[selectedWorkerIndex];
+  var qualifiedActive = (activeJobs || []).filter(function (job) {
+    return checkWorkerQualification(w, job);
+  });
+  activeTitle.textContent = 'Active jobs (' + qualifiedActive.length + ')';
   activeList.innerHTML = '';
 
-  if (activeJobs.length === 0) {
+  if (qualifiedActive.length === 0) {
     activeList.innerHTML = '<p style="font-size:0.875rem; color:var(--slate-400);">No active jobs.</p>';
     return;
   }
 
-  activeJobs.forEach(function (job) {
+  qualifiedActive.forEach(function (job) {
     var when = [job.job_date || job.date, job.time_slot || job.time].filter(Boolean).join(' · ');
     var where = (job.location || job.worker_area || 'Location') + (job.distance_km != null ? ' · ' + job.distance_km + ' km' : '');
     var custName = job.customerName || job.customer_name || 'Customer';
@@ -613,14 +874,14 @@ function renderActive(activeJobs) {
     card.className = 'job-card';
     card.innerHTML =
       '<div>' +
-        '<p class="job-title">' + (job.task || job.serviceType || job.skill) + '</p>' +
-        '<p class="job-detail" style="font-weight:600; color:var(--slate-700);">Customer: ' + custName + '</p>' +
-        '<p class="job-detail">📅 ' + when + '</p>' +
-        '<p class="job-detail">📍 ' + where + '</p>' +
+      '<p class="job-title">' + (job.task || job.serviceType || job.skill) + '</p>' +
+      '<p class="job-detail" style="font-weight:600; color:var(--slate-700);">Customer: ' + custName + '</p>' +
+      '<p class="job-detail">📅 ' + when + '</p>' +
+      '<p class="job-detail">📍 ' + where + '</p>' +
       '</div>' +
       '<div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end;">' +
-        '<span class="job-amount" style="margin-right:0.25rem;">₹' + (job.amount || job.pay) + '</span>' +
-        '<button class="btn-complete complete-action-btn" data-id="' + jobId + '">Mark complete</button>' +
+      '<span class="job-amount" style="margin-right:0.25rem;">₹' + (job.amount || job.pay) + '</span>' +
+      '<button class="btn-complete complete-action-btn" data-id="' + jobId + '">Mark complete</button>' +
       '</div>';
 
     card.querySelector('.complete-action-btn').addEventListener('click', function () {
@@ -635,15 +896,19 @@ function renderActive(activeJobs) {
 //  COMPLETED JOBS
 // =========================================================
 function renderCompleted(completedJobs) {
-  doneTitle.textContent = 'Completed (' + completedJobs.length + ')';
+  var w = WORKERS[selectedWorkerIndex];
+  var qualifiedCompleted = (completedJobs || []).filter(function (job) {
+    return checkWorkerQualification(w, job);
+  });
+  doneTitle.textContent = 'Completed (' + qualifiedCompleted.length + ')';
   doneList.innerHTML = '';
 
-  if (completedJobs.length === 0) {
+  if (qualifiedCompleted.length === 0) {
     doneList.innerHTML = '<p style="font-size:0.875rem; color:var(--slate-400);">No completed jobs yet.</p>';
     return;
   }
 
-  completedJobs.forEach(function (job) {
+  qualifiedCompleted.forEach(function (job) {
     var when = [job.job_date || job.date, job.time_slot || job.time].filter(Boolean).join(' · ');
     var where = (job.location || job.worker_area || 'Location');
     var custName = job.customerName || job.customer_name || 'Customer';
@@ -661,8 +926,8 @@ function renderCompleted(completedJobs) {
     if (hasRating) {
       ratingDisplay =
         '<div style="background:#faf5ff; border:1px solid #f3e8ff; border-radius:0.5rem; padding:0.625rem; margin-top:0.25rem;">' +
-          '<p style="font-size:0.75rem; font-weight:700; color:#7e22ce;">Customer Rating: ' + ('★'.repeat(job.rating)) + ' (' + job.rating + '/5)</p>' +
-          (job.feedback ? '<p style="font-size:0.75rem; color:var(--slate-600); font-style:italic; margin-top:0.25rem;">"' + job.feedback + '"</p>' : '') +
+        '<p style="font-size:0.75rem; font-weight:700; color:#7e22ce;">Customer Rating: ' + ('★'.repeat(job.rating)) + ' (' + job.rating + '/5)</p>' +
+        (job.feedback ? '<p style="font-size:0.75rem; color:var(--slate-600); font-style:italic; margin-top:0.25rem;">"' + job.feedback + '"</p>' : '') +
         '</div>';
     } else if (isSkipped) {
       ratingDisplay = '<p style="font-size:0.75rem; color:var(--slate-500); margin-top:0.25rem;">Customer Rating: <em>Not provided</em></p>';
@@ -672,18 +937,18 @@ function renderCompleted(completedJobs) {
 
     card.innerHTML =
       '<div style="display:flex; justify-content:space-between; align-items:flex-start;">' +
-        '<div>' +
-          '<p class="job-title">' + (job.task || job.serviceType || job.skill) + '</p>' +
-          '<p class="job-detail" style="font-weight:600; color:var(--slate-700);">Customer: ' + custName + '</p>' +
-          '<p class="job-detail">📅 ' + when + ' · 📍 ' + where + '</p>' +
-          '<p class="job-detail" style="color:var(--emerald-600); font-weight:600; margin-top:0.25rem;">Work: ✓ Completed</p>' +
-        '</div>' +
-        '<div style="text-align:right;">' +
-          '<span class="job-amount" style="display:block;">₹' + (job.amount || job.pay) + '</span>' +
-          '<span class="status-pill ' + (isPaid ? 'completed' : 'pending') + '" style="margin-top:0.375rem; font-size:0.6875rem;">' +
-            (isPaid ? '✓ Paid' : 'Payment pending') +
-          '</span>' +
-        '</div>' +
+      '<div>' +
+      '<p class="job-title">' + (job.task || job.serviceType || job.skill) + '</p>' +
+      '<p class="job-detail" style="font-weight:600; color:var(--slate-700);">Customer: ' + custName + '</p>' +
+      '<p class="job-detail">📅 ' + when + ' · 📍 ' + where + '</p>' +
+      '<p class="job-detail" style="color:var(--emerald-600); font-weight:600; margin-top:0.25rem;">Work: ✓ Completed</p>' +
+      '</div>' +
+      '<div style="text-align:right;">' +
+      '<span class="job-amount" style="display:block;">₹' + (job.amount || job.pay) + '</span>' +
+      '<span class="status-pill ' + (isPaid ? 'completed' : 'pending') + '" style="margin-top:0.375rem; font-size:0.6875rem;">' +
+      (isPaid ? '✓ Paid' : 'Payment pending') +
+      '</span>' +
+      '</div>' +
       '</div>' +
       ratingDisplay;
 

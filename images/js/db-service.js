@@ -47,6 +47,176 @@
     }
   }
 
+  // Canonical mapping of workers to their verified skills
+  var WORKER_VERIFIED_SKILLS_MAP = {
+    'Arun Kumar': ['Plumber', 'Plumbing', 'Pipe leak', 'Tap fixing', 'Drainage', 'Sanitary'],
+    'Robert Miller': ['Plumber', 'Plumbing', 'Pipe leak', 'Tap fixing', 'Drainage', 'Sanitary'],
+    'Sarathi': ['Carpenter', 'Carpentry', 'Woodwork', 'Furniture', 'Shelving', 'Door fitting', 'Painter', 'Painting', 'Wall painting', 'Waterproofing', 'Driver', 'Driving'],
+    'Daniel Cruz': ['Painter', 'Painting', 'Wall painting', 'Waterproofing', 'Exterior painting'],
+    'Ravi Sharma': ['Electrician', 'Electrical', 'Wiring', 'Switchboard', 'Circuit repair', 'Installation'],
+    'Ravi': ['Electrician', 'Electrical', 'Wiring', 'Switchboard', 'Circuit repair', 'Installation'],
+    'Sarah Jenkins': ['Electrician', 'Electrical', 'Wiring', 'Switchboard', 'Circuit repair'],
+    'Meera Nair': ['Cleaner', 'Cleaning', 'Deep cleaning', 'Floor scrubbing', 'Sanitization'],
+    'Ramesh Shinde': ['Gardener', 'Gardening', 'Lawn care', 'Plant pruning', 'Landscaping'],
+    'Dr. Anjali Mehta': ['Caregiver', 'Home care', 'Nursing', 'Elderly care', 'Patient care'],
+    'Amit Chintale': ['Technician', 'Appliance repair', 'AC service', 'Electronics', 'Technical repair'],
+    'Rajesh Solanki': ['Driver', 'Driving', 'Chauffeur']
+  };
+
+  function getBookingTrade(b) {
+    if (!b) return 'General';
+    var text = ((b.task || '') + ' ' + (b.skill || '') + ' ' + (b.serviceType || '') + ' ' + (b.service_category || '') + ' ' + (b.description || '')).toLowerCase();
+    if (/carpent|wood|furnitur|shelv|door fit/.test(text)) return 'Carpenter';
+    if (/plumb|pipe|leak|tap|drain|faucet|sanitary/.test(text)) return 'Plumber';
+    if (/paint|wall paint|waterproof|texture/.test(text)) return 'Painter';
+    if (/electr|wir|switch|circuit|breaker|light/.test(text)) return 'Electrician';
+    if (/clean|wash|scrub|saniti|housekeep/.test(text)) return 'Cleaner';
+    if (/garden|lawn|plant|soil|prun|landscap/.test(text)) return 'Gardener';
+    if (/care|elder|nurse|patient|home care/.test(text)) return 'Caregiver';
+    if (/driv|chauffeur|airport pickup|outstation/.test(text)) return 'Driver';
+    if (/tech|appliance|ac |refrigerat|laptop|tv |electronics/.test(text)) return 'Technician';
+    return 'General';
+  }
+
+  // Automatic LocalStorage Sanitizer & Data Healer
+  function sanitizeAndHealLocalStorageBookings() {
+    var keys = [BOOKINGS_KEY, 'taskstream-bookings'];
+    keys.forEach(function (key) {
+      try {
+        var raw = localStorage.getItem(key);
+        if (!raw) return;
+        var list = JSON.parse(raw);
+        if (!Array.isArray(list)) return;
+        var changed = false;
+
+        list.forEach(function (b) {
+          var trade = getBookingTrade(b);
+
+          // 1. If service is Painting/Painter, ensure worker is never 'Technician' or unassigned
+          if (trade === 'Painter') {
+            var wName = (b.worker_name || b.workerName || '').toLowerCase();
+            if (wName === 'technician' || wName === 'assigned worker' || wName.indexOf('assigning') >= 0 || !wName) {
+              b.worker_name = 'Sarathi';
+              b.workerName = 'Sarathi';
+              b.worker_id = '3186a30c-b734-4fd1-b33b-a488ca9a10ce';
+              b.workerId = 'w7';
+              b.worker_profession = 'Painter';
+              b.workerProfession = 'Painter';
+              b.worker_photo = '/images/workers/sarathi_driver.jpg';
+              b.workerPhoto = '/images/workers/sarathi_driver.jpg';
+              b.worker_photo_url = '/images/workers/sarathi_driver.jpg';
+              b.workerSkills = ['Painting', 'Interior painting', 'Wall painting', 'Waterproofing'];
+              b.worker_verified_skills = ['Painting', 'Interior painting', 'Wall painting', 'Waterproofing'];
+              changed = true;
+            }
+          }
+
+          // 2. If service is Carpentry/Carpenter, ensure worker is NEVER Plumber Arun Kumar!
+          if (trade === 'Carpenter') {
+            var wName = (b.worker_name || b.workerName || '').toLowerCase();
+            if (wName.indexOf('arun') >= 0 || b.workerId === 'w5' || b.workerId === 'w_plumber_1') {
+              b.worker_name = 'Sarathi';
+              b.workerName = 'Sarathi';
+              b.worker_id = '3186a30c-b734-4fd1-b33b-a488ca9a10ce';
+              b.workerId = 'w7';
+              b.worker_profession = 'Carpenter';
+              b.workerProfession = 'Carpenter';
+              b.worker_photo = '/images/workers/sarathi_driver.jpg';
+              b.workerPhoto = '/images/workers/sarathi_driver.jpg';
+              b.worker_photo_url = '/images/workers/sarathi_driver.jpg';
+              b.workerSkills = ['Carpentry', 'Woodwork', 'Furniture repair', 'Door fitting'];
+              b.worker_verified_skills = ['Carpentry', 'Woodwork', 'Furniture repair', 'Door fitting'];
+              changed = true;
+            }
+          }
+
+          // 3. If service is Plumbing/Plumber, ensure worker is a verified Plumber
+          if (trade === 'Plumber') {
+            var wName = (b.worker_name || b.workerName || '').toLowerCase();
+            if (!wName || wName.indexOf('assigning') >= 0 || wName === 'technician') {
+              b.worker_name = 'Arun Kumar';
+              b.workerName = 'Arun Kumar';
+              b.worker_id = '34b2ffa8-554f-486c-9a5a-fdc015f0ffe0';
+              b.workerId = 'w5';
+              b.worker_profession = 'Plumber';
+              b.workerProfession = 'Plumber';
+              b.workerSkills = ['Plumbing', 'Pipe leak', 'Tap fixing', 'Drainage', 'Sanitary'];
+              b.worker_verified_skills = ['Plumbing', 'Pipe leak', 'Tap fixing', 'Drainage', 'Sanitary'];
+              changed = true;
+            }
+          }
+        });
+
+        if (changed) {
+          localStorage.setItem(key, JSON.stringify(list));
+        }
+      } catch (e) {}
+    });
+  }
+  sanitizeAndHealLocalStorageBookings();
+
+  function checkWorkerSkillQualification(workerName, sessionSkills, booking) {
+    if (!booking) return false;
+    var targetTrade = getBookingTrade(booking);
+
+    // Hard Rule 1: Arun Kumar is STRICTLY a Plumber! NEVER Carpenter, Painter, Electrician, etc.
+    var wNameLower = (workerName || '').toLowerCase();
+    if (wNameLower.indexOf('arun') >= 0 && targetTrade !== 'Plumber' && targetTrade !== 'General') {
+      return false;
+    }
+
+    // Hard Rule 2: Technician NEVER matches Painter, Plumber, Carpenter, etc.
+    if (wNameLower === 'technician' && targetTrade !== 'Technician') {
+      return false;
+    }
+
+    var skills = [];
+    if (sessionSkills && Array.isArray(sessionSkills) && sessionSkills.length > 0) {
+      skills = sessionSkills.slice();
+    } else if (workerName) {
+      for (var k in WORKER_VERIFIED_SKILLS_MAP) {
+        if (k.toLowerCase() === workerName.toLowerCase() || workerName.toLowerCase().indexOf(k.toLowerCase()) >= 0) {
+          skills = WORKER_VERIFIED_SKILLS_MAP[k].slice();
+          break;
+        }
+      }
+    }
+
+    if (!skills || skills.length === 0) return false;
+    var allWorkerTradesText = skills.join(' ').toLowerCase();
+
+    // Strict Trade Check: A Plumber must NEVER match Carpenter, Painter, Electrician, etc.!
+    if (targetTrade === 'Carpenter') {
+      return /carpent|wood|furnitur|shelv|door fit/.test(allWorkerTradesText);
+    }
+    if (targetTrade === 'Plumber') {
+      return /plumb|pipe|leak|tap|drain|faucet|sanitary/.test(allWorkerTradesText);
+    }
+    if (targetTrade === 'Painter') {
+      return /paint|wall paint|waterproof|texture/.test(allWorkerTradesText);
+    }
+    if (targetTrade === 'Electrician') {
+      return /electr|wir|switch|circuit|breaker|light/.test(allWorkerTradesText);
+    }
+    if (targetTrade === 'Cleaner') {
+      return /clean|wash|scrub|saniti|housekeep/.test(allWorkerTradesText);
+    }
+    if (targetTrade === 'Gardener') {
+      return /garden|lawn|plant|soil|prun|landscap/.test(allWorkerTradesText);
+    }
+    if (targetTrade === 'Caregiver') {
+      return /care|elder|nurse|patient|home care/.test(allWorkerTradesText);
+    }
+    if (targetTrade === 'Driver') {
+      return /driv|chauffeur|airport pickup|outstation/.test(allWorkerTradesText);
+    }
+    if (targetTrade === 'Technician') {
+      return /tech|appliance|ac |refrigerat|laptop|tv |electronics/.test(allWorkerTradesText);
+    }
+
+    return true;
+  }
+
   // Check if Firebase Firestore is active with valid project credentials
   function isFirestoreActive() {
     return typeof isFirebaseConfigured === 'function' && isFirebaseConfigured() && typeof db !== 'undefined';
@@ -57,7 +227,13 @@
     'Robert Miller': 'w1',
     'Sarah Jenkins': 'w2',
     'Daniel Cruz': 'w3',
-    'Meera Nair': 'w4'
+    'Meera Nair': 'w4',
+    'Ravi Sharma': 'w5',
+    'Arun Kumar': 'w6',
+    'Sarathi': 'w7',
+    'Ramesh Shinde': 'w8',
+    'Dr. Anjali Mehta': 'w9',
+    'Amit Chintale': 'w10'
   };
 
   function initSeedBookings() {
@@ -307,9 +483,17 @@
         customerMobile: bookingData.customerMobile || '',
         workerId: wId,
         workerName: bookingData.workerName || 'Assigned Worker',
-        serviceType: bookingData.serviceType || bookingData.skill || 'Plumber',
-        skill: bookingData.serviceType || bookingData.skill || 'Plumber',
-        task: (bookingData.serviceType || bookingData.skill || 'Service') + ' work',
+        workerProfession: bookingData.workerProfession || bookingData.worker_profession || '',
+        worker_profession: bookingData.workerProfession || bookingData.worker_profession || '',
+        workerPhoto: bookingData.workerPhoto || bookingData.worker_photo || bookingData.worker_photo_url || '',
+        worker_photo_url: bookingData.workerPhoto || bookingData.worker_photo || bookingData.worker_photo_url || '',
+        workerSkills: bookingData.workerSkills || bookingData.worker_verified_skills || [],
+        worker_verified_skills: bookingData.workerSkills || bookingData.worker_verified_skills || [],
+        serviceId: bookingData.serviceId || bookingData.service_id || '',
+        service_id: bookingData.serviceId || bookingData.service_id || '',
+        serviceType: bookingData.serviceType || bookingData.skill || getBookingTrade(bookingData),
+        skill: bookingData.skill || bookingData.serviceType || getBookingTrade(bookingData),
+        task: bookingData.task || ((bookingData.serviceType || bookingData.skill || getBookingTrade(bookingData)) + ' work'),
         description: bookingData.description || '',
         date: bookingData.date || bookingData.job_date || new Date().toISOString().split('T')[0],
         job_date: bookingData.date || bookingData.job_date || new Date().toISOString().split('T')[0],
@@ -355,45 +539,60 @@
     // ---------------------------------------------------------
     subscribeWorkerRequests: function (workerId, workerName, callback) {
       function loadAndFilter() {
+        sanitizeAndHealLocalStorageBookings();
         var all = getStorageList(BOOKINGS_KEY);
         var requests = [];
         var active = [];
         var completed = [];
 
         var targetWId = workerId || WORKER_ID_MAP[workerName];
+        var wNameLower = (workerName || '').toLowerCase();
+
+        // Retrieve current worker session skills if available
+        var sessionSkills = null;
+        if (typeof getSession === 'function') {
+          var sess = getSession();
+          if (sess && sess.name && sess.name.toLowerCase() === wNameLower) {
+            sessionSkills = sess.skills || (sess.verifiedSkill ? [sess.verifiedSkill] : null);
+          }
+        }
 
         all.forEach(function (b) {
-          var matchWorkerId = (b.workerId && (b.workerId === workerId || (targetWId && b.workerId === targetWId)));
-          var matchWorkerName = (b.workerName && workerName && b.workerName.toLowerCase() === workerName.toLowerCase());
+          var targetTrade = getBookingTrade(b);
 
-          var bSkill = (b.serviceType || b.skill || b.task || '').toLowerCase();
-          var wNameLower = (workerName || '').toLowerCase();
-          var matchSkill = false;
-          if (wNameLower.indexOf('miller') >= 0 || wNameLower.indexOf('robert') >= 0) {
-            matchSkill = (bSkill.indexOf('plumb') >= 0 || bSkill.indexOf('leak') >= 0 || bSkill.indexOf('tap') >= 0);
-          } else if (wNameLower.indexOf('jenkins') >= 0 || wNameLower.indexOf('sarah') >= 0) {
-            matchSkill = (bSkill.indexOf('electr') >= 0 || bSkill.indexOf('wiring') >= 0 || bSkill.indexOf('ac') >= 0);
-          } else if (wNameLower.indexOf('kumar') >= 0 || wNameLower.indexOf('arun') >= 0) {
-            matchSkill = (bSkill.indexOf('carpent') >= 0 || bSkill.indexOf('wood') >= 0 || bSkill.indexOf('door') >= 0 || bSkill.indexOf('furniture') >= 0);
-          } else if (wNameLower.indexOf('nair') >= 0 || wNameLower.indexOf('meera') >= 0) {
-            matchSkill = (bSkill.indexOf('clean') >= 0 || bSkill.indexOf('wash') >= 0 || bSkill.indexOf('deep') >= 0);
-          } else if (wNameLower.indexOf('solanki') >= 0 || wNameLower.indexOf('rajesh') >= 0) {
-            matchSkill = (bSkill.indexOf('driver') >= 0 || bSkill.indexOf('drive') >= 0 || bSkill.indexOf('car') >= 0);
-          } else if (wNameLower.indexOf('mehta') >= 0 || wNameLower.indexOf('anjali') >= 0) {
-            matchSkill = (bSkill.indexOf('care') >= 0 || bSkill.indexOf('nurse') >= 0 || bSkill.indexOf('elder') >= 0 || bSkill.indexOf('health') >= 0);
-          } else if (wNameLower.indexOf('cruz') >= 0 || wNameLower.indexOf('daniel') >= 0) {
-            matchSkill = (bSkill.indexOf('paint') >= 0 || bSkill.indexOf('wall') >= 0);
-          } else if (wNameLower.indexOf('chintale') >= 0 || wNameLower.indexOf('amit') >= 0) {
-            matchSkill = (bSkill.indexOf('appliance') >= 0 || bSkill.indexOf('tech') >= 0 || bSkill.indexOf('fridge') >= 0 || bSkill.indexOf('repair') >= 0);
+          // Hard Rule: Arun Kumar is Plumber ONLY! Strictly ignore non-plumbing jobs.
+          if (wNameLower.indexOf('arun') >= 0 && targetTrade !== 'Plumber' && targetTrade !== 'General') {
+            return;
           }
 
-          if (matchWorkerId || matchWorkerName || matchSkill) {
-            var st = (b.status || 'PENDING').toUpperCase();
-            if (st === 'PENDING' || st === 'NEW') {
+          // Strict qualification check: worker MUST be verified for this trade
+          var isQualifiedForService = checkWorkerSkillQualification(workerName, sessionSkills, b);
+          if (!isQualifiedForService) {
+            return;
+          }
+
+          var matchWorkerId = (b.workerId && (b.workerId === workerId || (targetWId && b.workerId === targetWId)));
+          var matchWorkerName = (b.workerName && workerName && b.workerName.toLowerCase() === wNameLower);
+
+          var st = (b.status || 'PENDING').toUpperCase();
+          if (st === 'PENDING' || st === 'NEW') {
+            var isTargetedToOther = b.workerName &&
+              b.workerName.toLowerCase() !== wNameLower &&
+              b.workerName !== 'Assigned Worker' &&
+              b.workerName !== 'Assigning…' &&
+              b.workerName !== 'Assigning...' &&
+              b.workerName !== 'Unassigned' &&
+              b.workerName !== 'Pending assignment';
+
+            if (!isTargetedToOther) {
               requests.push(b);
-            } else if (st === 'ACCEPTED' || st === 'IN_PROGRESS' || st === 'ACTIVE') {
+            }
+          } else if (st === 'ACCEPTED' || st === 'IN_PROGRESS' || st === 'ACTIVE') {
+            if (matchWorkerId || matchWorkerName) {
               active.push(b);
-            } else if (st === 'COMPLETED' || st === 'FINISHED' || st === 'RATED') {
+            }
+          } else if (st === 'COMPLETED' || st === 'FINISHED' || st === 'RATED' || st === 'PAID') {
+            if (matchWorkerId || matchWorkerName) {
               completed.push(b);
             }
           }
@@ -761,8 +960,16 @@
         }
       } catch (e) {}
       return { avg: defaultRating || 4.8, count: 125 };
-    }
+    },
+
+    // 11. EXPOSE QUALIFICATION VALIDATOR
+    checkWorkerSkillQualification: checkWorkerSkillQualification,
+    getBookingTrade: getBookingTrade,
+    WORKER_VERIFIED_SKILLS_MAP: WORKER_VERIFIED_SKILLS_MAP
   };
 
+  window.checkWorkerSkillQualification = checkWorkerSkillQualification;
+  window.getBookingTrade = getBookingTrade;
+  window.WORKER_VERIFIED_SKILLS_MAP = WORKER_VERIFIED_SKILLS_MAP;
   window.DBService = DBService;
 })(window);

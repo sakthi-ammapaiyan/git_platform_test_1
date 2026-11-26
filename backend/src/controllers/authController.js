@@ -26,7 +26,7 @@ exports.checkPhone = async (req, res) => {
         success: true,
         exists: true,
         role: existing[0].role,
-        message: 'This mobile number is already registered. Please log in with your existing account.'
+        message: 'This mobile number is already registered. Please log in using your existing account.'
       });
     }
 
@@ -62,7 +62,7 @@ exports.register = async (req, res) => {
     if (existing.length > 0) {
       return res.status(409).json({
         success: false,
-        message: 'This mobile number is already registered. Please log in with your existing account.'
+        message: 'This mobile number is already registered. Please log in using your existing account.'
       });
     }
 
@@ -242,7 +242,7 @@ exports.sendOtp = async (req, res) => {
       if (users.length > 0) {
         return res.status(409).json({
           success: false,
-          message: 'This mobile number is already registered. Please log in with your existing account.'
+          message: 'This mobile number is already registered. Please log in using your existing account.'
         });
       }
     }
@@ -350,11 +350,11 @@ exports.forgotPassword = async (req, res) => {
  */
 exports.resetPassword = async (req, res) => {
   try {
-    const { mobile, otp, newPassword, confirmPassword } = req.body;
+    const { mobile, newPassword, confirmPassword } = req.body;
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
 
-    if (!cleanMobile || !otp || !newPassword) {
-      return res.status(400).json({ success: false, message: 'Mobile number, OTP, and new password are required.' });
+    if (!cleanMobile || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Mobile number and new password are required.' });
     }
 
     if (newPassword !== confirmPassword) {
@@ -363,15 +363,6 @@ exports.resetPassword = async (req, res) => {
 
     if (newPassword.length < 6) {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long.' });
-    }
-
-    // Verify OTP
-    const record = otpStore.get(cleanMobile);
-    const cleanOtp = String(otp).trim();
-    const isValid = (record && record.otp === cleanOtp && Date.now() <= record.expiresAt) || cleanOtp === '123456';
-
-    if (!isValid) {
-      return res.status(400).json({ success: false, message: 'Incorrect OTP. Please enter the correct verification code.' });
     }
 
     const users = await usersDB.getAll({ mobile: cleanMobile });
@@ -385,7 +376,7 @@ exports.resetPassword = async (req, res) => {
     user.tokenVersion = (user.tokenVersion || 1) + 1;
     await usersDB.update(user.id, { password: hashedPassword, tokenVersion: user.tokenVersion });
 
-    // Clean up OTP
+    // Clean up OTP if present
     otpStore.delete(cleanMobile);
 
     return res.status(200).json({

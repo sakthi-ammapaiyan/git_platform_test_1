@@ -7,12 +7,12 @@ import { useAuth } from './hooks/useAuth';
 // Auth Pages
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import VerifyOtpPage from './pages/VerifyOtpPage';
 
 // Dashboards
 import CustomerDashboard from './pages/CustomerDashboard';
 import WorkerDashboard from './pages/WorkerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import HelplineDashboard from './pages/HelplineDashboard';
 
 // Fallback Landing Redirector
 const RootRedirector: React.FC = () => {
@@ -22,6 +22,7 @@ const RootRedirector: React.FC = () => {
 
   if (user) {
     if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
+    if (user.role === 'helpline') return <Navigate to="/helpline/dashboard" replace />;
     if (user.role === 'worker') return <Navigate to="/worker/dashboard" replace />;
     return <Navigate to="/customer/dashboard" replace />;
   }
@@ -42,7 +43,7 @@ export const App: React.FC = () => {
           {/* Public Authentication Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/verify-otp" element={<VerifyOtpPage />} />
+          <Route path="/verify-otp" element={<Navigate to="/login" replace />} />
 
           {/* Protected Customer Routes */}
           <Route
@@ -76,6 +77,17 @@ export const App: React.FC = () => {
             }
           />
           <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
+
+          {/* Protected Helpline Routes */}
+          <Route
+            path="/helpline/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['helpline', 'admin']}>
+                <HelplineDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/helpline/*" element={<Navigate to="/helpline/dashboard" replace />} />
 
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="/login" replace />} />

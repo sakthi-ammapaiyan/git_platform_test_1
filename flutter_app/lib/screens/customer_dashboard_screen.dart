@@ -184,15 +184,65 @@ class CustomerDashboardScreen extends StatelessWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
+                      children: [
+                        const Text(
                           'Switchboard Repair Scheduled',
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.navyText),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Electrician: K. Selvan (ID: #SEVA-402)\nToday, 4:30 PM',
-                          style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Text(
+                              'Electrician: K. Selvan',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.navyText),
+                            ),
+                            const SizedBox(width: 6),
+                            // Verified Badge
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F5E9),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppColors.primaryGreen.withOpacity(0.3)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: const [
+                                  Icon(Icons.verified_rounded, size: 12, color: AppColors.primaryGreen),
+                                  SizedBox(width: 2),
+                                  Text(
+                                    'Verified',
+                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Today, 4:30 PM • ID: #SEVA-402',
+                          style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                        ),
+                        const SizedBox(height: 6),
+                        InkWell(
+                          onTap: () => _showWorkerCertificateDialog(context),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Icon(Icons.workspace_premium_rounded, size: 14, color: AppColors.primaryGreen),
+                              SizedBox(width: 4),
+                              Text(
+                                'View Certificate',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primaryGreen,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -213,6 +263,128 @@ class CustomerDashboardScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showWorkerCertificateDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F5E9),
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.primaryGreen),
+              ),
+              child: const Icon(Icons.verified_rounded, color: AppColors.primaryGreen, size: 24),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text(
+                    'Verified Skill Certificate',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.navyText),
+                  ),
+                  Text(
+                    'Cooperative Admin Approved',
+                    style: TextStyle(fontSize: 11, color: AppColors.primaryGreen, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF9FAFB),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Certificate Name', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  const Text(
+                    'ITI Electrical Wireman & Installation Grade 1',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.navyText),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Certificate ID', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  const Text(
+                    'TN-ITI-2019-4412',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryGreen),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Issuing Organization', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  const Text(
+                    'State Board of Technical Education, Tamil Nadu',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.navyText),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text('Trade', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          Text('Electrician', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text('Verified Date', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          Text('2024-11-20', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.primaryGreen)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFBBF7D0)),
+              ),
+              child: Row(
+                children: const [
+                  Icon(Icons.shield_rounded, size: 18, color: AppColors.primaryGreen),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Official credential verified against state cooperative registry. Customer view only.',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF15803D)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen),
+            child: const Text('Close', style: TextStyle(color: Colors.white)),
+          ),
+        ],
       ),
     );
   }

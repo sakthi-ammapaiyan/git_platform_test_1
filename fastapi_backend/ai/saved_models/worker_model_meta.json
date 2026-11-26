@@ -1,0 +1,37 @@
+{
+  "model_type": "XGBClassifier",
+  "model_version": "xgboost_v1.0",
+  "trained_at": "2026-11-17T02:09:04.614830",
+  "sample_size": 26,
+  "data_source_mode": "hybrid_cooperative_calibration",
+  "feature_names": [
+    "experience_years",
+    "distance_km",
+    "average_rating",
+    "is_available",
+    "completion_rate",
+    "cancellation_rate",
+    "total_jobs_completed",
+    "category_match",
+    "is_emergency",
+    "service_radius_match"
+  ],
+  "feature_importances": {
+    "experience_years": 0.0,
+    "distance_km": 0.0,
+    "average_rating": 0.0,
+    "is_available": 0.0,
+    "completion_rate": 0.0,
+    "cancellation_rate": 0.0,
+    "total_jobs_completed": 0.0,
+    "category_match": 0.0,
+    "is_emergency": 0.0,
+    "service_radius_match": 0.0
+  },
+  "metrics": {
+    "precision": 0.8571,
+    "recall": 1.0,
+    "f1_score": 0.9231,
+    "roc_auc": 0.5
+  }
+}

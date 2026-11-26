@@ -122,3 +122,31 @@ CREATE TABLE IF NOT EXISTS revoked_tokens (
 );
 
 CREATE INDEX IF NOT EXISTS idx_revoked_tokens_jti ON revoked_tokens(token_jti);
+
+-- 8. Worker Certificates Table (Skill Certificate Verification System)
+CREATE TABLE IF NOT EXISTS worker_certificates (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    worker_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    worker_profile_id UUID NULL REFERENCES worker_profiles(id) ON DELETE SET NULL,
+    skill_id UUID NULL REFERENCES skills(id) ON DELETE SET NULL,
+    skill_name VARCHAR(100) NOT NULL,
+    certificate_name VARCHAR(150) NOT NULL,
+    certificate_id VARCHAR(100) NOT NULL,
+    issuing_organization VARCHAR(150) NOT NULL,
+    issue_date DATE NULL,
+    expiry_date DATE NULL,
+    document_url VARCHAR(1024) NOT NULL,
+    file_type VARCHAR(64) NOT NULL DEFAULT 'application/pdf',
+    file_size_bytes INTEGER NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    verified_by_id UUID NULL REFERENCES users(id) ON DELETE SET NULL,
+    verification_date TIMESTAMP WITH TIME ZONE NULL,
+    admin_notes TEXT NULL,
+    rejection_reason TEXT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_worker_certificates_worker ON worker_certificates(worker_id);
+CREATE INDEX IF NOT EXISTS idx_worker_certificates_status ON worker_certificates(status);
+CREATE INDEX IF NOT EXISTS idx_worker_certificates_cert_id ON worker_certificates(certificate_id);

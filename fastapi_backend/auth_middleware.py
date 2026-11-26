@@ -1,4 +1,6 @@
 import os
+import uuid
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
@@ -21,10 +23,10 @@ if not firebase_admin._apps:
     if os.path.exists(settings.FIREBASE_CREDENTIALS_PATH):
         cred = credentials.Certificate(settings.FIREBASE_CREDENTIALS_PATH)
         firebase_admin.initialize_app(cred)
-    else:
+    elif os.getenv("GOOGLE_APPLICATION_CREDENTIALS"):
         try:
             firebase_admin.initialize_app()
-        except Exception as e:
+        except Exception:
             pass
 
 security = HTTPBearer(auto_error=False)
@@ -63,7 +65,12 @@ def get_current_user(
                     headers={"WWW-Authenticate": "Bearer"},
                 )
 
-        user = db.query(User).filter(User.id == user_id).first()
+        try:
+            target_uid = uuid.UUID(str(user_id))
+        except (ValueError, TypeError, AttributeError):
+            target_uid = user_id
+
+        user = db.query(User).filter(User.id == target_uid).first()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -89,7 +96,6 @@ def get_current_user(
     except HTTPException:
         raise
     except Exception as jwt_err:
-        # 2. Fall back to Firebase Token verification if present
         pass
 
     # Development mock token check
@@ -99,27 +105,46 @@ def get_current_user(
             return user
         raise HTTPException(status_code=401, detail="Mock user not found in database.")
 
+    # 2. Check if token is a Firebase RS256 ID Token
     try:
-        decoded_fb = fb_auth.verify_id_token(token)
-        firebase_uid = decoded_fb.get("uid")
-        user = db.query(User).filter(User.firebase_uid == firebase_uid).first()
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Firebase user authenticated, but profile not registered in database.",
-            )
-        if not user.is_active:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="User account has been suspended or deactivated.",
-            )
-        return user
-    except Exception as fb_err:
+        header = jwt.get_unverified_header(token)
+    except Exception:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid, expired, or revoked authentication token.",
+            detail="Invalid, malformed, or expired authentication token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if header.get("alg") == "RS256":
+        try:
+            decoded_fb = fb_auth.verify_id_token(token)
+            firebase_uid = decoded_fb.get("uid")
+            user = db.query(User).filter(User.firebase_uid == firebase_uid).first()
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Firebase user authenticated, but profile not registered in database.",
+                )
+            if not user.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="User account has been suspended or deactivated.",
+                )
+            return user
+        except HTTPException:
+            raise
+        except Exception as fb_err:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=f"Firebase authentication failed: {fb_err}",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid, expired, or revoked authentication token.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 def require_roles(allowed_roles: list[UserRole]):
     """

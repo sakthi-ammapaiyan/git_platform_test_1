@@ -153,6 +153,53 @@ export const authService = {
   },
 
   /**
+   * Register a user via the backend API
+   */
+  async registerUser(data: {
+    fullName: string;
+    phoneNumber: string;
+    password?: string;
+    role: 'customer' | 'worker';
+    email?: string;
+    skills?: string[];
+    location?: string;
+  }): Promise<{ success: boolean; message?: string; data?: any }> {
+    const backendUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || 'http://localhost:8000/api';
+    const cleanPhone = data.phoneNumber.replace(/\D/g, '').slice(-10);
+    const endpoint = data.role === 'worker' ? `${backendUrl}/auth/register-worker` : `${backendUrl}/auth/register-customer`;
+    const payload = data.role === 'worker' ? {
+      full_name: data.fullName.trim(),
+      phone_number: cleanPhone,
+      password: data.password || '123456',
+      confirm_password: data.password || '123456',
+      service_categories: data.skills && data.skills.length > 0 ? data.skills : ['Plumber'],
+      skills_description: (data.skills && data.skills.join(', ')) || 'Service worker',
+      service_area: data.location || 'Coimbatore',
+      experience_years: 2,
+      email: data.email
+    } : {
+      full_name: data.fullName.trim(),
+      phone_number: cleanPhone,
+      password: data.password || '123456',
+      confirm_password: data.password || '123456',
+      address: data.location || 'Coimbatore, Tamil Nadu',
+      city: data.location || 'Coimbatore',
+      email: data.email
+    };
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(result.detail || 'Registration failed.');
+    }
+    return { success: true, message: 'Registration successful', data: result };
+  },
+
+  /**
    * Sign out current user
    */
   async signOut(): Promise<void> {
@@ -209,3 +256,5 @@ export const authService = {
     }
   }
 };
+
+export const registerUser = authService.registerUser.bind(authService);

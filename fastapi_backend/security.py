@@ -68,11 +68,13 @@ def decode_access_token(token: str) -> dict:
 
 def normalize_phone_number(phone: str) -> str:
     """
-    Normalizes phone numbers to standard 10-digit Indian mobile format or standard E.164.
-    For example: '+91 98765 43210' -> '9876543210' or '+919876543210'
+    Normalizes phone numbers to standard 10-digit Indian mobile format.
+    For example: '+91 98765 43210' -> '9876543210', '09876543210' -> '9876543210'
     Returns normalized 10-digit format for consistent indexing and constraint matching.
     """
     digits = re.sub(r"\D", "", phone or "")
-    if len(digits) > 10 and digits.startswith("91"):
-        return digits[-10:]
+    if digits.startswith("91") and len(digits) == 12:
+        digits = digits[2:]
+    elif digits.startswith("0") and len(digits) == 11:
+        digits = digits[1:]
     return digits[-10:] if len(digits) >= 10 else digits

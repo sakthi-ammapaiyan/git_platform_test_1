@@ -1,0 +1,120 @@
+rules_version = '2';
+
+// Sakthi Seva – Firebase Storage Security Rules
+// Project: gig-service-51eaf
+// Bucket: gig-service-51eaf.appspot.com
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.role == 'admin' ||
+        request.auth.token.admin == true
+      );
+    }
+
+    function isHelpline() {
+      return isSignedIn() && (
+        request.auth.token.role == 'helpline' ||
+        isAdmin()
+      );
+    }
+
+    function isValidFileSize() {
+      return request.resource.size < 10 * 1024 * 1024; // 10MB limit
+    }
+
+    function isValidImageType() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    function isValidDocType() {
+      return request.resource.contentType.matches('application/pdf') ||
+             request.resource.contentType.matches('application/msword') ||
+             request.resource.contentType.matches('application/vnd.openxmlformats-officedocument.wordprocessingml.document') ||
+             isValidImageType();
+    }
+
+    // ── Worker Files & Folders ──────────────────────────────────────────
+    // /worker/{userId}/{fileType}_{id}.{ext}
+    match /worker/{userId}/{fileName} {
+      // Profile photographs: can be publicly read if marked public, or by authenticated users
+      match /profile_photo_{allPaths=**} {
+        allow read: if isSignedIn();
+        allow write: if (isOwner(userId) || isAdmin()) && isValidFileSize() && isValidImageType();
+      }
+
+      // Skill certificates & practical assessment records: strictly private
+      // Public access must NOT be enabled for private worker identity documents!
+      match /skill_certificate_{allPaths=**} {
+        allow read: if isOwner(userId) || isAdmin() || isHelpline();
+        allow write: if (isOwner(userId) || isAdmin()) && isValidFileSize() && isValidDocType();
+      }
+
+      match /assessment_doc_{allPaths=**} {
+        allow read: if isOwner(userId) || isAdmin() || isHelpline();
+        allow write: if (isOwner(userId) || isAdmin()) && isValidFileSize() && isValidDocType();
+      }
+
+      // Identity documents (Aadhaar, PAN, etc.): strictly confidential
+      match /identity_doc_{allPaths=**} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if (isOwner(userId) || isAdmin()) && isValidFileSize() && isValidDocType();
+      }
+
+      // Default worker documents: accessible only by worker owner and admin
+      allow read: if isOwner(userId) || isAdmin() || isHelpline();
+      allow write: if (isOwner(userId) || isAdmin()) && isValidFileSize() && isValidDocType();
+    }
+
+    // ── Customer Files & Folders ────────────────────────────────────────
+    // /customer/{userId}/{fileName}
+    match /customer/{userId}/{fileName} {
+      // Profile photos
+      match /profile_photo_{allPaths=**} {
+        allow read: if isSignedIn();
+        allow write: if (isOwner(userId) || isAdmin()) && isValidFileSize() && isValidImageType();
+      }
+
+      // Service photographs & complaint attachments
+      allow read: if isOwner(userId) || isAdmin() || isHelpline();
+      allow write: if (isOwner(userId) || isAdmin()) && isValidFileSize() && isValidDocType();
+    }
+
+    // ── Admin Files & Documents ─────────────────────────────────────────
+    // /admin/{allPaths=**}
+    match /admin/{allPaths=**} {
+      allow read: if isAdmin() || isHelpline();
+      allow write: if isAdmin() && isValidFileSize();
+    }
+
+    // ── Helpline Support Attachments ────────────────────────────────────
+    // /helpline/{allPaths=**}
+    match /helpline/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidFileSize() && isValidDocType();
+    }
+
+    // ── Public Assets ───────────────────────────────────────────────────
+    // /public/{allPaths=**}
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidFileSize();
+    }
+
+    // Default reject all other unmapped paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

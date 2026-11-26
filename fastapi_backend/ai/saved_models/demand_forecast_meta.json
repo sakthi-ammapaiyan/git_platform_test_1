@@ -1,0 +1,24 @@
+{
+  "model_type": "XGBRegressor",
+  "model_version": "xgboost_regressor_v1.0",
+  "trained_at": "2026-11-17T02:09:04.974528",
+  "sample_size": 480,
+  "train_samples": 384,
+  "test_samples": 96,
+  "features": [
+    "category_idx",
+    "location_idx",
+    "day_of_week",
+    "is_weekend",
+    "month",
+    "day_of_month",
+    "lag_7_days",
+    "rolling_mean_7d",
+    "is_month_start_or_end"
+  ],
+  "metrics": {
+    "mae": 0.039,
+    "rmse": 0.165,
+    "mean_actual_demand": 3.2
+  }
+}

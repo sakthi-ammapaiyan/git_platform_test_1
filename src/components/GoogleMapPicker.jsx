@@ -303,7 +303,7 @@ export default function GoogleMapPicker({
           {/* Badge */}
           <div className="flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-700 text-slate-300 text-xs font-medium">
             <Layers className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Interactive Map Preview (Fallback)</span>
+            <span>GPS Coordinates &amp; Manual Address Entry</span>
           </div>
 
           <button

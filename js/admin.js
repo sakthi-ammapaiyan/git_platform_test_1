@@ -323,7 +323,171 @@ function loadAdminData() {
   renderFilterTabs();
   renderAccounts();
   renderBookings();
+  renderAdminCertificatesQueue();
 }
+
+// =========================================================
+//  ADMIN SKILL CERTIFICATE VERIFICATION QUEUE
+// =========================================================
+var adminCertsList = [
+  {
+    id: 'cert-101',
+    worker_id: 'w_101',
+    worker_name: 'K. Selvan',
+    worker_phone: '+91 98421 78901',
+    certificate_name: 'ITI Electrical Certificate Grade 1',
+    certificate_id: 'TN-ITI-2019-4412',
+    issuing_organization: 'State Board of Technical Education, Tamil Nadu',
+    skill_name: 'Electrician',
+    status: 'pending'
+  },
+  {
+    id: 'cert-102',
+    worker_id: 'w_102',
+    worker_name: 'M. Valli',
+    worker_phone: '+91 97890 12345',
+    certificate_name: 'NSDC Housekeeping & Sanitation Specialist',
+    certificate_id: 'NSDC-HS-2023-7721',
+    issuing_organization: 'Tourism and Hospitality Skill Council',
+    skill_name: 'Cleaner',
+    status: 'pending'
+  }
+];
+
+function renderAdminCertificatesQueue() {
+  var container = document.getElementById('admin-certs-list');
+  var countBadge = document.getElementById('cert-queue-count');
+  if (!container) return;
+
+  var token = (typeof getSession === 'function' && getSession() && getSession().token) ? getSession().token : '';
+  fetch('http://localhost:8000/api/certificates/admin/all', {
+    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+  })
+    .then(function(res) { return res.ok ? res.json() : null; })
+    .then(function(data) {
+      if (data && data.certificates && data.certificates.length > 0) {
+        adminCertsList = data.certificates;
+      }
+      displayAdminCertsHTML();
+    })
+    .catch(function() {
+      displayAdminCertsHTML();
+    });
+}
+
+function displayAdminCertsHTML() {
+  var container = document.getElementById('admin-certs-list');
+  var countBadge = document.getElementById('cert-queue-count');
+  if (!container) return;
+
+  var pendingCerts = adminCertsList.filter(function(c) { return c.status === 'pending'; });
+  if (countBadge) {
+    countBadge.textContent = pendingCerts.length + ' Pending';
+  }
+
+  if (adminCertsList.length === 0) {
+    container.innerHTML =
+      '<div style="padding:1.5rem; text-align:center; color:var(--slate-400); background:var(--slate-50); border-radius:0.75rem;">' +
+      '<p style="font-size:0.875rem; font-weight:700; margin:0;">All worker certificates reviewed. Queue clear!</p>' +
+      '</div>';
+    return;
+  }
+
+  var html = '';
+  adminCertsList.forEach(function(c) {
+    var statusBadge = '';
+    if (c.status === 'verified') {
+      statusBadge = '<span style="font-size:0.6875rem; font-weight:800; background:#dcfce7; color:#15803d; padding:0.15rem 0.5rem; border-radius:1rem; border:1px solid #bbf7d0;">✓ Verified</span>';
+    } else if (c.status === 'rejected') {
+      statusBadge = '<span style="font-size:0.6875rem; font-weight:800; background:#fee2e2; color:#b91c1c; padding:0.15rem 0.5rem; border-radius:1rem; border:1px solid #fecaca;">✕ Rejected</span>';
+    } else {
+      statusBadge = '<span style="font-size:0.6875rem; font-weight:800; background:#fef3c7; color:#b45309; padding:0.15rem 0.5rem; border-radius:1rem; border:1px solid #fde68a;">⏳ Pending</span>';
+    }
+
+    html +=
+      '<div style="padding:1rem; background:var(--slate-50); border:1px solid var(--slate-200); border-radius:0.75rem; display:flex; flex-direction:column; gap:0.5rem;">' +
+      '<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.5rem;">' +
+      '<div>' +
+      '<h4 style="font-size:0.9375rem; font-weight:800; color:var(--slate-900); margin:0;">' + (c.certificate_name || 'Skill Certificate') + '</h4>' +
+      '<p style="font-size:0.75rem; color:var(--brand); font-weight:700; margin:0.125rem 0 0;">Worker: ' + (c.worker_name || 'Worker') + ' (' + (c.worker_phone || 'N/A') + ') • Skill: ' + (c.skill_name || 'Trade') + '</p>' +
+      '<p style="font-size:0.6875rem; color:var(--slate-500); margin:0.125rem 0 0;">Certificate ID: <code>' + (c.certificate_id || 'N/A') + '</code> • Issued by: ' + (c.issuing_organization || 'Board') + '</p>' +
+      '</div>' +
+      '<div>' + statusBadge + '</div>' +
+      '</div>';
+
+    if (c.status === 'pending') {
+      html +=
+        '<div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem;">' +
+        '<button onclick="adminRejectCert(\'' + c.id + '\', \'' + (c.certificate_name || 'Certificate').replace(/'/g, "\\'") + '\')" style="background:#fff; color:#dc2626; border:1px solid #fecaca; padding:0.35rem 0.75rem; border-radius:0.5rem; font-size:0.75rem; font-weight:700; cursor:pointer;">Reject</button>' +
+        '<button onclick="adminVerifyCert(\'' + c.id + '\', \'' + (c.certificate_name || 'Certificate').replace(/'/g, "\\'") + '\')" style="background:#16a34a; color:#fff; border:none; padding:0.35rem 0.875rem; border-radius:0.5rem; font-size:0.75rem; font-weight:700; cursor:pointer;">✓ Approve & Verify</button>' +
+        '</div>';
+    }
+
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+}
+
+window.adminVerifyCert = function(id, name) {
+  var token = (typeof getSession === 'function' && getSession() && getSession().token) ? getSession().token : '';
+  fetch('http://localhost:8000/api/certificates/admin/' + id + '/verify', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+    },
+    body: JSON.stringify({ admin_notes: 'Approved via Admin Dashboard verification' })
+  })
+    .then(function(res) { return res.json(); })
+    .then(function() {
+      alert('Certificate "' + name + '" successfully VERIFIED! Worker skill approved and Verified Badge awarded.');
+      renderAdminCertificatesQueue();
+    })
+    .catch(function() {
+      // Local fallback
+      for (var i = 0; i < adminCertsList.length; i++) {
+        if (adminCertsList[i].id === id) {
+          adminCertsList[i].status = 'verified';
+          break;
+        }
+      }
+      alert('Certificate "' + name + '" verified! Worker skill updated.');
+      displayAdminCertsHTML();
+    });
+};
+
+window.adminRejectCert = function(id, name) {
+  var reason = prompt('Enter reason for rejecting "' + name + '":', 'Unclear scan or unverified credential serial.');
+  if (!reason) return;
+
+  var token = (typeof getSession === 'function' && getSession() && getSession().token) ? getSession().token : '';
+  fetch('http://localhost:8000/api/certificates/admin/' + id + '/reject', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+    },
+    body: JSON.stringify({ rejection_reason: reason })
+  })
+    .then(function(res) { return res.json(); })
+    .then(function() {
+      alert('Certificate "' + name + '" marked as rejected.');
+      renderAdminCertificatesQueue();
+    })
+    .catch(function() {
+      // Local fallback
+      for (var i = 0; i < adminCertsList.length; i++) {
+        if (adminCertsList[i].id === id) {
+          adminCertsList[i].status = 'rejected';
+          adminCertsList[i].rejection_reason = reason;
+          break;
+        }
+      }
+      alert('Certificate marked as rejected.');
+      displayAdminCertsHTML();
+    });
+};
 
 // =========================================================
 //  INIT

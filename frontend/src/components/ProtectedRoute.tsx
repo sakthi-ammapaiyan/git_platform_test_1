@@ -54,15 +54,13 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     );
   }
 
-  // Unverified phone check
-  if (!user.phoneVerified) {
-    return <Navigate to="/verify-otp" replace />;
-  }
-
   // Role authorization check
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     if (user.role === 'admin') {
       return <Navigate to="/admin/dashboard" replace />;
+    }
+    if (user.role === 'helpline') {
+      return <Navigate to="/helpline/dashboard" replace />;
     }
     if (user.role === 'worker') {
       return <Navigate to="/worker/dashboard" replace />;

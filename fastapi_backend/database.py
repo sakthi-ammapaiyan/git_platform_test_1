@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("DISABLE_SQLALCHEMY_CEXT", "1")
 import logging
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
