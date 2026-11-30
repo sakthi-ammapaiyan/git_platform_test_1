@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { validateIndianMobile } from '../utils/phoneValidation';
+import { getApiBaseUrl } from '../services/api';
 import {
   Wrench,
   User,
@@ -43,21 +45,21 @@ export const LoginPage: React.FC = () => {
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotMsg, setForgotMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const cleanMobile = mobile.replace(/\D/g, '');
-
   // ── Direct Password Login (No OTP Required) ─────────────────────────
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (cleanMobile.length !== 10) {
+    const phoneValidation = validateIndianMobile(mobile);
+    if (!phoneValidation.isValid) {
       setError(
         language === 'ta'
           ? 'சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்.'
-          : 'Please enter a valid 10-digit mobile number.'
+          : phoneValidation.error
       );
       return;
     }
+    const cleanMobile = phoneValidation.normalized;
 
     if (!password) {
       setError(
@@ -92,14 +94,15 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setForgotMsg(null);
 
-    const cleanForgotPhone = forgotPhone.replace(/\D/g, '');
-    if (cleanForgotPhone.length !== 10) {
+    const forgotPhoneValidation = validateIndianMobile(forgotPhone);
+    if (!forgotPhoneValidation.isValid) {
       setForgotMsg({
         type: 'error',
-        text: language === 'ta' ? 'சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்.' : 'Please enter a valid 10-digit phone number.'
+        text: language === 'ta' ? 'சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்.' : forgotPhoneValidation.error
       });
       return;
     }
+    const cleanForgotPhone = forgotPhoneValidation.normalized;
 
     if (newPassword.length < 6) {
       setForgotMsg({
@@ -119,7 +122,7 @@ export const LoginPage: React.FC = () => {
 
     setForgotLoading(true);
     try {
-      const backendUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:8000/api';
+      const backendUrl = getApiBaseUrl();
       const resp = await fetch(`${backendUrl}/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -248,10 +251,10 @@ export const LoginPage: React.FC = () => {
               </span>
               <input
                 type="tel"
-                maxLength={10}
+                maxLength={16}
                 value={mobile}
                 onChange={(e) => {
-                  setMobile(e.target.value.replace(/\D/g, ''));
+                  setMobile(e.target.value);
                   setError(null);
                 }}
                 placeholder="98765 43210"
@@ -269,7 +272,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setForgotPhone(cleanMobile);
+                  setForgotPhone(mobile);
                   setForgotMsg(null);
                   setShowForgotModal(true);
                 }}
@@ -321,59 +324,6 @@ export const LoginPage: React.FC = () => {
             )}
           </button>
         </form>
-
-        {/* Demo Accounts Quick-Fill Pill */}
-        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 space-y-1">
-          <span className="font-bold text-slate-700 block">Demo Accounts (Password: 123456):</span>
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                setMobile('9876543210');
-                setPassword('123456');
-                setRole('customer');
-                setError(null);
-              }}
-              className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold hover:bg-blue-200"
-            >
-              Customer (9876543210)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobile('9876543211');
-                setPassword('123456');
-                setRole('worker');
-                setError(null);
-              }}
-              className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold hover:bg-emerald-200"
-            >
-              Worker (9876543211)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobile('9999999999');
-                setPassword('admin123');
-                setError(null);
-              }}
-              className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-bold hover:bg-purple-200"
-            >
-              Admin (9999999999)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobile('9876543299');
-                setPassword('help123');
-                setError(null);
-              }}
-              className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold hover:bg-amber-200"
-            >
-              Helpline (9876543299)
-            </button>
-          </div>
-        </div>
 
         {/* Registration Link */}
         <div className="text-center pt-2 border-t border-slate-100">
@@ -437,9 +387,9 @@ export const LoginPage: React.FC = () => {
                   </span>
                   <input
                     type="tel"
-                    maxLength={10}
+                    maxLength={16}
                     value={forgotPhone}
-                    onChange={(e) => setForgotPhone(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => setForgotPhone(e.target.value)}
                     placeholder="98765 43210"
                     className="w-full px-3 py-2 pl-12 rounded-xl border border-slate-300 text-sm font-medium outline-none focus:border-blue-600"
                     required

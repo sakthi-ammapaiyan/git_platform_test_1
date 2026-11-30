@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../context/LanguageContext';
 import { marketplaceService } from '../services/marketplaceService';
+import { getApiBaseUrl } from '../services/api';
 import {
   PhoneCall,
   AlertCircle,
@@ -86,7 +87,7 @@ export const HelplineDashboard: React.FC = () => {
   const [callerPriority, setCallerPriority] = useState('medium');
   const [creating, setCreating] = useState(false);
 
-  const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+  const backendUrl = getApiBaseUrl();
 
   const getAuthToken = () =>
     localStorage.getItem('token') ||

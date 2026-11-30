@@ -58,16 +58,18 @@ window.closeVerifyModal = function () {
 
 window.submitVerifyMobile = function () {
   var input = document.getElementById('verify-mobile-input');
-  var mobile = input ? input.value.trim().replace(/\D/g, '') : '';
+  var rawVal = input ? input.value.trim() : '';
   var errEl = document.getElementById('verify-modal-error');
 
-  if (!mobile || mobile.length !== 10) {
+  var vCheck = (typeof validateIndianMobile === 'function') ? validateIndianMobile(rawVal) : { isValid: rawVal.length === 10, normalized: rawVal.replace(/\D/g, ''), error: 'Enter a valid 10-digit Indian mobile number.' };
+  if (!vCheck.isValid) {
     if (errEl) {
-      errEl.textContent = 'Please enter your 10-digit registered mobile number.';
+      errEl.textContent = 'Enter a valid 10-digit Indian mobile number.';
       errEl.style.display = 'block';
     }
     return;
   }
+  var mobile = vCheck.normalized;
 
   var registered = (typeof isMobileRegistered === 'function') ? isMobileRegistered(mobile) : false;
   if (registered) {
@@ -284,9 +286,12 @@ document.getElementById('register-form').addEventListener('submit', async functi
 
   var hasError = false;
 
-  if (!mobileVal || mobileVal.length !== 10) {
-    showFieldError('mobile-error', 'Please enter a valid 10-digit mobile number.');
+  var phoneCheck = (typeof validateIndianMobile === 'function') ? validateIndianMobile(mobileVal) : { isValid: mobileVal.length === 10, normalized: mobileVal.replace(/\D/g, ''), error: 'Enter a valid 10-digit Indian mobile number.' };
+  if (!phoneCheck.isValid) {
+    showFieldError('mobile-error', 'Enter a valid 10-digit Indian mobile number.');
     hasError = true;
+  } else {
+    mobileVal = phoneCheck.normalized;
   }
 
   if (!nameVal || nameVal.length < 2) {

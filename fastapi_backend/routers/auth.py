@@ -18,7 +18,7 @@ try:
     from security import (
         hash_password, verify_password, hash_otp, verify_otp_hash,
         validate_password_strength, create_access_token, decode_access_token,
-        normalize_phone_number
+        normalize_phone_number, normalize_and_validate_indian_mobile
     )
     from sms_service import sms_service
 except ImportError:
@@ -34,7 +34,7 @@ except ImportError:
     from fastapi_backend.security import (
         hash_password, verify_password, hash_otp, verify_otp_hash,
         validate_password_strength, create_access_token, decode_access_token,
-        normalize_phone_number
+        normalize_phone_number, normalize_and_validate_indian_mobile
     )
     from fastapi_backend.sms_service import sms_service
 
@@ -42,15 +42,21 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication & Verification"])
 
 @router.post("/check-phone", response_model=CheckPhoneResponse)
 def check_phone_number(req: CheckPhoneRequest, db: Session = Depends(get_db)):
-    """Check if a normalized mobile number is already registered across ANY role."""
-    clean_phone = normalize_phone_number(req.phone_number)
+    """Check if a normalized mobile number is valid and if already registered across ANY role."""
+    is_valid, clean_phone, _ = normalize_and_validate_indian_mobile(req.phone_number)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid 10-digit Indian mobile number."
+        )
+
     user = db.query(User).filter(User.phone_number == clean_phone).first()
     if user:
         return CheckPhoneResponse(
             exists=True,
             phone_number=clean_phone,
             role=user.role.value,
-            message="This mobile number is already registered. Please log in using your existing account."
+            message="This mobile number is already registered."
         )
     return CheckPhoneResponse(
         exists=False,
@@ -82,22 +88,38 @@ def send_otp(req: SendOtpRequest, db: Session = Depends(get_db)):
     OTP endpoint maintained for backward compatibility.
     OTP verification is optional and no longer required on the platform.
     """
-    clean_phone = normalize_phone_number(req.phone_number)
+    is_valid, clean_phone, _ = normalize_and_validate_indian_mobile(req.phone_number)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid 10-digit Indian mobile number."
+        )
     return StatusResponse(
         status="success",
-        message=f"OTP verification is optional on Sakthi Seva. You may register or log in directly without OTP.",
+        message="OTP verification is optional on Sakthi Seva. You may register or log in directly without OTP.",
         details={"sandbox_otp": "123456"}
     )
 
 @router.post("/verify-otp", response_model=StatusResponse)
 def verify_otp_endpoint(req: VerifyOtpRequest, db: Session = Depends(get_db)):
     """Verify endpoint maintained for backward compatibility. Returns success."""
+    is_valid, clean_phone, _ = normalize_and_validate_indian_mobile(req.phone_number)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid 10-digit Indian mobile number."
+        )
     return StatusResponse(status="success", message="Mobile number verified successfully (OTP optional).")
 
 @router.post("/forgot-password", response_model=StatusResponse)
 def forgot_password_request(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
     """Initiates password reset directly without OTP requirement."""
-    clean_phone = normalize_phone_number(req.phone_number)
+    is_valid, clean_phone, _ = normalize_and_validate_indian_mobile(req.phone_number)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid 10-digit Indian mobile number."
+        )
     user = db.query(User).filter(User.phone_number == clean_phone).first()
     if not user:
         return StatusResponse(
@@ -112,7 +134,12 @@ def forgot_password_request(req: ForgotPasswordRequest, db: Session = Depends(ge
 @router.post("/reset-password", response_model=StatusResponse)
 def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
     """Reset user password directly via mobile number and optional email match without OTP."""
-    clean_phone = normalize_phone_number(req.phone_number)
+    is_valid, clean_phone, _ = normalize_and_validate_indian_mobile(req.phone_number)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid 10-digit Indian mobile number."
+        )
 
     # 1. Validate password match
     if req.new_password != req.confirm_password:
@@ -157,15 +184,20 @@ def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
 
 @router.post("/register-customer", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
 def register_customer(req: CustomerRegisterRequest, db: Session = Depends(get_db)):
-    """Register customer with duplicate phone prevention and secure password hashing."""
-    clean_phone = normalize_phone_number(req.phone_number)
+    """Register customer with strict Indian mobile validation and duplicate phone prevention."""
+    is_valid, clean_phone, _ = normalize_and_validate_indian_mobile(req.phone_number)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid 10-digit Indian mobile number."
+        )
 
     # 1. Enforce unique mobile number across ALL roles
     existing = db.query(User).filter(User.phone_number == clean_phone).first()
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This mobile number is already registered. Please log in using your existing account."
+            detail="This mobile number is already registered."
         )
 
     # 2. Enforce unique email across ALL roles if provided
@@ -225,7 +257,7 @@ def register_customer(req: CustomerRegisterRequest, db: Session = Depends(get_db
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This mobile number is already registered. Please log in using your existing account."
+            detail="This mobile number is already registered."
         )
 
     token = create_access_token(user_id=str(new_user.id), role=new_user.role.value, token_version=new_user.token_version)
@@ -233,15 +265,20 @@ def register_customer(req: CustomerRegisterRequest, db: Session = Depends(get_db
 
 @router.post("/register-worker", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
 def register_worker(req: WorkerRegisterRequest, db: Session = Depends(get_db)):
-    """Register worker with duplicate phone check across all roles."""
-    clean_phone = normalize_phone_number(req.phone_number)
+    """Register worker with strict Indian mobile validation and duplicate check across all roles."""
+    is_valid, clean_phone, _ = normalize_and_validate_indian_mobile(req.phone_number)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid 10-digit Indian mobile number."
+        )
 
     # 1. Enforce unique mobile number across ALL roles
     existing = db.query(User).filter(User.phone_number == clean_phone).first()
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This mobile number is already registered. Please log in using your existing account."
+            detail="This mobile number is already registered."
         )
 
     # 2. Enforce unique email across ALL roles if provided
@@ -304,7 +341,7 @@ def register_worker(req: WorkerRegisterRequest, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This mobile number is already registered. Please log in using your existing account."
+            detail="This mobile number is already registered."
         )
 
     token = create_access_token(user_id=str(new_user.id), role=new_user.role.value, token_version=new_user.token_version)
@@ -330,10 +367,17 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
         clean_email = raw_identifier.lower()
         user = db.query(User).filter(func.lower(User.email) == clean_email).first()
     else:
-        clean_phone = normalize_phone_number(raw_identifier)
-        user = db.query(User).filter(User.phone_number == clean_phone).first()
-        if not user:
-            user = db.query(User).filter(func.lower(User.email) == raw_identifier.lower()).first()
+        is_valid, clean_phone, _ = normalize_and_validate_indian_mobile(raw_identifier)
+        if not is_valid:
+            fallback_phone = normalize_phone_number(raw_identifier)
+            user = db.query(User).filter(User.phone_number == fallback_phone).first()
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Enter a valid 10-digit Indian mobile number."
+                )
+        else:
+            user = db.query(User).filter(User.phone_number == clean_phone).first()
 
     if not user:
         raise HTTPException(

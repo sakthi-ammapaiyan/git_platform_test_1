@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../context/LanguageContext';
+import { getApiBaseUrl } from '../services/api';
 import { userService } from '../services/userService';
 import { marketplaceService, DemandForecastData } from '../services/marketplaceService';
 import { UserProfile } from '../types/user';
@@ -136,7 +137,7 @@ export const AdminDashboard: React.FC = () => {
   const [userRoleFilter, setUserRoleFilter] = useState('all');
   const [userSearchQuery, setUserSearchQuery] = useState('');
 
-  const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+  const backendUrl = getApiBaseUrl();
 
   const getAuthHeaders = (): Record<string, string> => {
     const token =

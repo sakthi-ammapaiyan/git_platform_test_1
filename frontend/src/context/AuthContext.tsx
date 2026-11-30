@@ -3,6 +3,7 @@ import { User, onAuthStateChanged, ConfirmationResult } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../services/firebase';
 import { authService } from '../services/authService';
 import { userService } from '../services/userService';
+import { getApiBaseUrl } from '../services/api';
 import { UserProfile, RegistrationFormData } from '../types/user';
 
 export interface AuthContextType {
@@ -314,7 +315,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const fullPhone = cleanPhone.length === 10 ? `+91${cleanPhone}` : `+${cleanPhone}`;
 
       // Check backend API
-      const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+      const backendUrl = getApiBaseUrl();
       const endpoint = role === 'worker' ? `${backendUrl}/auth/register-worker` : `${backendUrl}/auth/register-customer`;
 
       const payload = role === 'worker' ? {
@@ -392,7 +393,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   ): Promise<{ success: boolean; message?: string; role?: string; user?: UserProfile }> => {
     try {
       const cleanPhone = phoneNumber.trim().replace(/\D/g, '').slice(-10);
-      const backendUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:8000/api';
+      const backendUrl = getApiBaseUrl();
 
       try {
         const resp = await fetch(`${backendUrl}/auth/login`, {

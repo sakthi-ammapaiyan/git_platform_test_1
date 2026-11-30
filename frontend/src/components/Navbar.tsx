@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../context/LanguageContext';
+import { getApiBaseUrl } from '../services/api';
 import LanguageToggle from './LanguageToggle';
 import { Bell, CheckCheck, X, AlertTriangle } from 'lucide-react';
 
@@ -23,7 +24,7 @@ export const Navbar: React.FC = () => {
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
 
-  const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+  const backendUrl = getApiBaseUrl();
 
   const getToken = () =>
     localStorage.getItem('token') ||

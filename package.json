@@ -4,6 +4,7 @@
   "description": "Full-Stack Digital Service Marketplace (React + Vite + Express + Firebase)",
   "private": true,
   "scripts": {
+    "build": "npm --prefix frontend run build",
     "dev": "concurrently \"npm --prefix frontend run dev\" \"npm --prefix backend run dev\"",
     "start": "npm --prefix backend start",
     "frontend": "npm --prefix frontend run dev",

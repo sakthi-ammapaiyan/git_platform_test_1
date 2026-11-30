@@ -331,10 +331,12 @@ document.getElementById('login-form').addEventListener('submit', async function 
   hideError('mobile-error');
   hideError('pw-error');
 
-  if (!mobileVal || mobileVal.length !== 10) {
-    showFieldError('mobile-error', 'Please enter your 10-digit registered mobile number.');
+  var phoneCheck = (typeof validateIndianMobile === 'function') ? validateIndianMobile(mobileVal) : { isValid: mobileVal.length === 10, normalized: mobileVal.replace(/\D/g, ''), error: 'Enter a valid 10-digit Indian mobile number.' };
+  if (!phoneCheck.isValid) {
+    showFieldError('mobile-error', 'Enter a valid 10-digit Indian mobile number.');
     return;
   }
+  mobileVal = phoneCheck.normalized;
 
   // Password Method
   var passwordVal = pwInput ? pwInput.value.trim() : '';
@@ -378,17 +380,19 @@ window.handleDirectResetPassword = async function(e) {
   if (matchErr) matchErr.style.display = 'none';
 
   var mobileIn = document.getElementById('forgot-mobile-input');
-  var mobile = mobileIn ? mobileIn.value.trim().replace(/\D/g, '') : '';
+  var rawForgotMobile = mobileIn ? mobileIn.value.trim() : '';
   var newPw = document.getElementById('forgot-new-password') ? document.getElementById('forgot-new-password').value : '';
   var confirmPw = document.getElementById('forgot-confirm-password') ? document.getElementById('forgot-confirm-password').value : '';
 
-  if (!mobile || mobile.length !== 10) {
+  var forgotCheck = (typeof validateIndianMobile === 'function') ? validateIndianMobile(rawForgotMobile) : { isValid: rawForgotMobile.length === 10, normalized: rawForgotMobile.replace(/\D/g, ''), error: 'Enter a valid 10-digit Indian mobile number.' };
+  if (!forgotCheck.isValid) {
     if (err) {
-      err.textContent = 'Please enter a valid 10-digit registered mobile number.';
+      err.textContent = 'Enter a valid 10-digit Indian mobile number.';
       err.style.display = 'block';
     }
     return;
   }
+  var mobile = forgotCheck.normalized;
 
   if (!newPw || newPw.length < 6) {
     if (err) {

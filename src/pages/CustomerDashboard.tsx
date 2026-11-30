@@ -32,8 +32,10 @@ import {
   Pause,
   Play,
   Navigation,
-  MessageSquare
+  MessageSquare,
+  ArrowLeft
 } from 'lucide-react';
+import { getApiBaseUrl } from '../services/api';
 
 export const CustomerDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -253,26 +255,58 @@ export const CustomerDashboard: React.FC = () => {
 
   const handleCreateBooking = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!bookingAddress.trim()) {
-      alert(language === 'ta' ? 'முகவரியை உள்ளிடவும்' : 'Please enter your service address');
+    if (bookingSubmitting) return; // Prevent duplicate clicks
+
+    // 1. Strict Validation of all required fields
+    if (!user || !user.uid) {
+      alert(language === 'ta' ? 'முன்பதிவு செய்ய வாடிக்கையாளராக உள்நுழையவும்.' : 'Please sign in as a customer to place a booking.');
+      return;
+    }
+
+    if (!selectedWorker) {
+      alert(language === 'ta' ? 'பணியாளரைத் தேர்ந்தெடுக்கவும்.' : 'Please select a verified worker to continue.');
+      return;
+    }
+
+    if (!selectedService && (!selectedWorker.service_categories || selectedWorker.service_categories.length === 0)) {
+      alert(language === 'ta' ? 'சேவைத் துறையைத் தேர்ந்தெடுக்கவும்.' : 'Please select a service trade to continue.');
+      return;
+    }
+
+    if (!serviceDate) {
+      alert(language === 'ta' ? 'சேவை தேதியைத் தேர்ந்தெடுக்கவும்.' : 'Please select a service date.');
+      return;
+    }
+
+    if (!serviceTime) {
+      alert(language === 'ta' ? 'விரும்பிய நேரத்தைத் தேர்ந்தெடுக்கவும்.' : 'Please select a requested service time.');
+      return;
+    }
+
+    if (!bookingAddress || !bookingAddress.trim()) {
+      alert(language === 'ta' ? 'சேவை முகவரியை உள்ளிடவும்.' : 'Please enter your service address/location.');
       return;
     }
 
     setBookingSubmitting(true);
     try {
-      const category = selectedService?.category || selectedWorker?.service_categories[0] || 'General';
-      const targetWorkerId = selectedWorker?.user_id || selectedWorker?.worker_id;
+      const category = selectedService?.category || selectedWorker?.service_categories?.[0] || 'General';
+      const targetWorkerId = selectedWorker?.user_id || selectedWorker?.worker_id || selectedWorker?.worker_profile_id;
 
-      await marketplaceService.createBooking({
+      const created = await marketplaceService.createBooking({
         service_category: category,
         description: bookingDesc || (isEmergency ? 'Emergency dispatch request' : 'Standard service request'),
-        address: bookingAddress,
+        address: bookingAddress.trim(),
         worker_id: targetWorkerId,
         service_date: serviceDate,
         service_time: serviceTime,
         is_emergency: isEmergency,
         total_amount: isEmergency ? 800 : (selectedService?.base_price || 450)
       });
+
+      if (!created || !created.id) {
+        throw new Error('Database insertion could not be verified. Please check connection and try again.');
+      }
 
       setShowBookingModal(false);
       setVoiceResult(null);
@@ -948,7 +982,7 @@ export const CustomerDashboard: React.FC = () => {
                         {isCompleted && (
                           <>
                             <a
-                              href={`http://localhost:8000/api/payments/invoices/${b.id}`}
+                              href={`${getApiBaseUrl()}/payments/invoices/${b.id}`}
                               target="_blank"
                               rel="noreferrer"
                               className="text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200 transition-all"
@@ -1176,25 +1210,43 @@ export const CustomerDashboard: React.FC = () => {
 
       {/* ── MODAL 1: Standard Service Booking with Worker Selection ── */}
       {showBookingModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-100 space-y-5 animate-fadeIn my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <h3 className="font-black text-slate-900 text-base">
-                  {isEmergency
-                    ? (language === 'ta' ? '🚨 அவசர சேவை கோரிக்கை' : '🚨 24/7 Priority Emergency Booking')
-                    : (language === 'ta' ? 'சேவை முன்பதிவு & பணியாளர் தேர்வு' : 'Schedule Service & Select Worker')}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {selectedService ? selectedService.name_en : selectedWorker?.service_categories.join(', ') || 'General Artisan'}
-                </p>
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 flex flex-col max-h-[92vh] overflow-hidden animate-fadeIn">
+            {/* Modal Header: Title, Back button, and Close (X) button */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowBookingModal(false)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition-all"
+                  title="Go Back"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>{language === 'ta' ? 'பின்செல்' : 'Back'}</span>
+                </button>
+                <div>
+                  <h3 className="font-black text-slate-900 text-sm sm:text-base leading-tight">
+                    {isEmergency
+                      ? (language === 'ta' ? '🚨 அவசர சேவை கோரிக்கை' : '🚨 24/7 Priority Emergency Booking')
+                      : (language === 'ta' ? 'சேவை முன்பதிவு & பணியாளர் தேர்வு' : 'Schedule Service & Select Worker')}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 truncate max-w-xs sm:max-w-md">
+                    {selectedService ? selectedService.name_en : selectedWorker?.service_categories?.join(', ') || 'General Artisan'}
+                  </p>
+                </div>
               </div>
-              <button onClick={() => setShowBookingModal(false)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setShowBookingModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
+                title="Close"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateBooking} className="space-y-4">
+            {/* Modal Body: Scrollable Form Content */}
+            <form id="service-booking-form" onSubmit={handleCreateBooking} className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
               {/* Step 1: Worker Selection Card List */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -1238,7 +1290,7 @@ export const CustomerDashboard: React.FC = () => {
                                 </span>
                               </div>
                               <p className="text-[11px] text-slate-500">
-                                {w.service_categories.join(', ')} • {w.experience_years} yrs exp • {w.service_area || 'Coimbatore'}
+                                {w.service_categories?.join(', ')} • {w.experience_years} yrs exp • {w.service_area || 'Coimbatore'}
                               </p>
                             </div>
                           </div>
@@ -1322,6 +1374,7 @@ export const CustomerDashboard: React.FC = () => {
                   type="text"
                   value={bookingAddress}
                   onChange={(e) => setBookingAddress(e.target.value)}
+                  placeholder="Enter full address, street, landmark, city..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   required
                 />
@@ -1356,21 +1409,39 @@ export const CustomerDashboard: React.FC = () => {
                   </div>
                 )}
               </div>
+            </form>
+
+            {/* Modal Sticky Footer: Back Option & Complete Booking Controls (Always Visible) */}
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 shrink-0 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setShowBookingModal(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 bg-white transition-all flex items-center gap-1.5 shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{language === 'ta' ? 'பின்செல்' : 'Back'}</span>
+              </button>
 
               <button
                 type="submit"
+                form="service-booking-form"
                 disabled={bookingSubmitting || (!selectedWorker && serviceWorkersList.length === 0)}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-xl text-xs transition-all shadow-md shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 px-4 rounded-xl text-xs sm:text-sm transition-all shadow-md shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {bookingSubmitting
-                  ? 'Assigning & Notifying Worker...'
-                  : selectedWorker
-                  ? `Book Now with ${selectedWorker.full_name} →`
-                  : serviceWorkersList.length > 0
-                  ? 'Confirm & Auto-Dispatch Eligible Worker →'
-                  : 'No Eligible Worker Available'}
+                {bookingSubmitting ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                    <span>Assigning & Notifying Worker...</span>
+                  </>
+                ) : selectedWorker ? (
+                  <span>Book Now with {selectedWorker.full_name} →</span>
+                ) : serviceWorkersList.length > 0 ? (
+                  <span>Confirm & Auto-Dispatch Eligible Worker →</span>
+                ) : (
+                  <span>No Eligible Worker Available</span>
+                )}
               </button>
-            </form>
+            </div>
           </div>
         </div>
       )}

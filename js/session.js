@@ -23,11 +23,69 @@ function isFirebaseConfigured() {
   }
 }
 
+var COMMON_DUMMY_NUMBERS = [
+  '0000000000', '1111111111', '2222222222', '3333333333', '4444444444',
+  '5555555555', '6666666666', '7777777777', '8888888888', '9999999999',
+  '1234567890', '0123456789', '9876543210', '0987654321', '1122334455', '1212121212'
+];
+
+/**
+ * Validates and normalizes Indian mobile numbers strictly according to NNP.
+ */
+function validateIndianMobile(phoneRaw) {
+  var defaultError = 'Enter a valid 10-digit Indian mobile number.';
+  if (!phoneRaw || typeof phoneRaw !== 'string') {
+    return { isValid: false, normalized: '', error: defaultError };
+  }
+  var trimmed = phoneRaw.trim();
+  if (!trimmed) {
+    return { isValid: false, normalized: '', error: defaultError };
+  }
+  if (/[^\d\s\+\-\(\)]/.test(trimmed)) {
+    return { isValid: false, normalized: '', error: defaultError };
+  }
+  var clean = trimmed.replace(/[\s\-\(\)]/g, '');
+  if (clean.indexOf('+') !== -1) {
+    if (clean.indexOf('+') !== 0 || (clean.match(/\+/g) || []).length > 1 || clean.indexOf('+91') !== 0) {
+      return { isValid: false, normalized: '', error: defaultError };
+    }
+    clean = clean.slice(3);
+  } else {
+    if (clean.indexOf('91') === 0 && clean.length === 12) {
+      clean = clean.slice(2);
+    } else if (clean.indexOf('0') === 0 && clean.length === 11) {
+      clean = clean.slice(1);
+    }
+  }
+  if (!/^\d{10}$/.test(clean)) {
+    return { isValid: false, normalized: '', error: defaultError };
+  }
+  if (['6', '7', '8', '9'].indexOf(clean.charAt(0)) === -1) {
+    return { isValid: false, normalized: '', error: defaultError };
+  }
+  if (COMMON_DUMMY_NUMBERS.indexOf(clean) !== -1) {
+    return { isValid: false, normalized: '', error: defaultError };
+  }
+  var allSame = true;
+  for (var i = 1; i < clean.length; i++) {
+    if (clean.charAt(i) !== clean.charAt(0)) {
+      allSame = false;
+      break;
+    }
+  }
+  if (allSame) {
+    return { isValid: false, normalized: '', error: defaultError };
+  }
+  return { isValid: true, normalized: clean, error: '' };
+}
+
 /**
  * Clean & normalize a mobile number to 10 digits
  */
 function normalizeMobile(mobile) {
   if (!mobile) return '';
+  var v = validateIndianMobile(String(mobile));
+  if (v.isValid) return v.normalized;
   var digits = String(mobile).replace(/\D/g, '');
   if (digits.length > 10 && digits.startsWith('91')) {
     return digits.slice(-10);
@@ -103,17 +161,18 @@ async function checkMobileRegistered(mobile) {
  * Enforces single account per mobile number across Customer & Worker.
  */
 async function registerUser(role, name, mobile, password, skills, details) {
-  var cleanMobile = normalizeMobile(mobile);
-  if (!cleanMobile || cleanMobile.length !== 10) {
-    throw { code: 'auth/invalid-mobile', message: 'Please enter a valid 10-digit mobile number.' };
+  var vCheck = validateIndianMobile(mobile);
+  if (!vCheck.isValid) {
+    throw { code: 'auth/invalid-mobile', message: vCheck.error };
   }
+  var cleanMobile = vCheck.normalized;
 
   // Check database first for duplicate mobile number
   var dupCheck = await checkMobileRegistered(cleanMobile);
   if (dupCheck.exists) {
     throw {
       code: 'auth/already-registered',
-      message: 'This mobile number is already registered. Please log in using your existing account.'
+      message: 'This mobile number is already registered.'
     };
   }
 
@@ -547,6 +606,7 @@ function guardDashboard(requiredRole) {
 
 // Explicit global window bindings to ensure all functions are globally accessible
 if (typeof window !== 'undefined') {
+  window.validateIndianMobile = validateIndianMobile;
   window.registerUser = registerUser;
   window.loginUser = loginUser;
   window.checkMobileRegistered = checkMobileRegistered;

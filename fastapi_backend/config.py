@@ -22,7 +22,17 @@ class Settings(BaseSettings):
     STRIPE_SECRET_KEY: str = os.getenv("STRIPE_SECRET_KEY", "sk_test_51SakthiSevaDemoKey2026StripeSecret")
     STRIPE_WEBHOOK_SECRET: str = os.getenv("STRIPE_WEBHOOK_SECRET", "whsec_sakthi_seva_stripe_webhook_2026")
     STRIPE_CURRENCY: str = os.getenv("STRIPE_CURRENCY", "inr")
-    CORS_ORIGINS: list[str] = ["*"]
+    CORS_ORIGINS: list[str] = [
+        "https://git-platform-test-1.vercel.app",
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:8000",
+        "https://sakthiseva.in",
+        "https://www.sakthiseva.in",
+    ]
 
     class Config:
         env_file = ".env"

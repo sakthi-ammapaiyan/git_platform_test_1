@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { validateIndianMobile } from '../utils/phoneValidation';
+import { getApiBaseUrl } from '../services/api';
 import {
   Wrench,
   User,
@@ -60,14 +62,15 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setError(null);
 
-    const cleanMobile = mobile.replace(/\D/g, '');
-    if (!cleanMobile || cleanMobile.length !== 10) {
+    const phoneValidation = validateIndianMobile(mobile);
+    if (!phoneValidation.isValid) {
       return setError(
         language === 'ta'
           ? 'சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்.'
-          : 'Please enter a valid 10-digit mobile number.'
+          : phoneValidation.error
       );
     }
+    const cleanMobile = phoneValidation.normalized;
 
     if (!name.trim()) {
       return setError(
@@ -97,7 +100,7 @@ export const RegisterPage: React.FC = () => {
     try {
       // 1. Frontend pre-check for duplicate mobile number across all roles
       try {
-        const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+        const backendUrl = getApiBaseUrl();
         const checkRes = await fetch(`${backendUrl}/auth/check-phone`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -106,7 +109,7 @@ export const RegisterPage: React.FC = () => {
         if (checkRes.ok) {
           const checkData = await checkRes.json();
           if (checkData.exists) {
-            setError('This mobile number is already registered. Please log in using your existing account.');
+            setError('This mobile number is already registered.');
             setSubmitting(false);
             return;
           }
@@ -272,26 +275,30 @@ export const RegisterPage: React.FC = () => {
               </span>
               <input
                 type="tel"
-                maxLength={10}
+                maxLength={16}
                 value={mobile}
                 onChange={(e) => {
-                  setMobile(e.target.value.replace(/\D/g, ''));
+                  setMobile(e.target.value);
                   setError(null);
                 }}
                 onBlur={async () => {
-                  const clean = mobile.replace(/\D/g, '');
-                  if (clean.length === 10) {
+                  const check = validateIndianMobile(mobile);
+                  if (mobile.trim() && !check.isValid) {
+                    setError(check.error);
+                    return;
+                  }
+                  if (check.isValid) {
                     try {
-                      const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+                      const backendUrl = getApiBaseUrl();
                       const res = await fetch(`${backendUrl}/auth/check-phone`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ phone_number: clean })
+                        body: JSON.stringify({ phone_number: check.normalized })
                       });
                       if (res.ok) {
                         const data = await res.json();
                         if (data.exists) {
-                          setError('This mobile number is already registered. Please log in using your existing account.');
+                          setError('This mobile number is already registered.');
                         }
                       }
                     } catch (e) {

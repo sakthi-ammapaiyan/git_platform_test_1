@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from './api';
 import {
   RecaptchaVerifier,
   signInWithPhoneNumber,
@@ -164,7 +165,7 @@ export const authService = {
     skills?: string[];
     location?: string;
   }): Promise<{ success: boolean; message?: string; data?: any }> {
-    const backendUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || 'http://localhost:8000/api';
+    const backendUrl = getApiBaseUrl();
     const cleanPhone = data.phoneNumber.replace(/\D/g, '').slice(-10);
     const endpoint = data.role === 'worker' ? `${backendUrl}/auth/register-worker` : `${backendUrl}/auth/register-customer`;
     const payload = data.role === 'worker' ? {

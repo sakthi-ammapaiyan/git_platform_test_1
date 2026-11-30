@@ -33,15 +33,20 @@ class _MobileLoginScreenState extends State<MobileLoginScreen> {
     super.dispose();
   }
 
+  static const Set<String> _dummyNumbers = {
+    '0000000000', '1111111111', '2222222222', '3333333333', '4444444444',
+    '5555555555', '6666666666', '7777777777', '8888888888', '9999999999',
+    '1234567890', '0123456789', '9876543210', '0987654321', '1122334455', '1212121212'
+  };
+
   void _validateAndSubmit() async {
     final text = _phoneController.text.trim();
+    final clean = text.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+    final bool allSameDigit = clean.isNotEmpty && clean.split('').toSet().length == 1;
+
     setState(() {
-      if (text.isEmpty) {
-        _phoneValidationError = 'Mobile number cannot be empty.';
-      } else if (text.length != 10) {
-        _phoneValidationError = 'Please enter exactly 10 digits.';
-      } else if (!RegExp(r'^[6-9]\d{9}$').hasMatch(text)) {
-        _phoneValidationError = 'Enter a valid Indian mobile number starting with 6-9.';
+      if (clean.isEmpty || clean.length != 10 || !RegExp(r'^[6-9]\d{9}$').hasMatch(clean) || _dummyNumbers.contains(clean) || allSameDigit) {
+        _phoneValidationError = 'Enter a valid 10-digit Indian mobile number.';
       } else {
         _phoneValidationError = null;
       }

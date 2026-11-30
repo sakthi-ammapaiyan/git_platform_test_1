@@ -322,59 +322,6 @@ export const LoginPage: React.FC = () => {
           </button>
         </form>
 
-        {/* Demo Accounts Quick-Fill Pill */}
-        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 space-y-1">
-          <span className="font-bold text-slate-700 block">Demo Accounts (Password: 123456):</span>
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                setMobile('9876543210');
-                setPassword('123456');
-                setRole('customer');
-                setError(null);
-              }}
-              className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold hover:bg-blue-200"
-            >
-              Customer (9876543210)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobile('9876543211');
-                setPassword('123456');
-                setRole('worker');
-                setError(null);
-              }}
-              className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold hover:bg-emerald-200"
-            >
-              Worker (9876543211)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobile('9999999999');
-                setPassword('admin123');
-                setError(null);
-              }}
-              className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-bold hover:bg-purple-200"
-            >
-              Admin (9999999999)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobile('9876543299');
-                setPassword('help123');
-                setError(null);
-              }}
-              className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold hover:bg-amber-200"
-            >
-              Helpline (9876543299)
-            </button>
-          </div>
-        </div>
-
         {/* Registration Link */}
         <div className="text-center pt-2 border-t border-slate-100">
           <p className="text-xs text-slate-500">
